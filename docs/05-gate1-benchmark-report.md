@@ -1,6 +1,6 @@
 # Gate 1 Empirical Benchmark Report — `Sculta-Doc` (Stage 1 Week 4)
 
-**Status:** Empirical Systems & Independent External Oracle Gates **PASSED** · Live 3-Provider LLM Panel **PENDING (Quota-Deferred)**  
+**Status:** Empirical Systems Gates **PASSED** · Live 72-Run 3-Provider Panel Complete (`48/48` blind verdicts) → **`ITERATE`** *(structural pass rate `95.83%`, `0/24` timeouts, `2.33x–4.38x` fewer tokens/passing artifact; trails Chrome on raw completed-run tokens `1.07x` and blind aesthetic score `3.74` vs `4.39`)*  
 **Suite:** [`sculta-bench/suites/gate1_doc_20.json`](../sculta-bench/suites/gate1_doc_20.json) (`v1.0.0`, 20 tasks across 4 categories)  
 **Harness:** [`sculta-bench/runners/gate1_bench.py`](../sculta-bench/runners/gate1_bench.py) & [`sculta-doc bench`](../sculta-doc/src/bench.rs)
 
@@ -69,55 +69,85 @@ Measured across all **20 tasks** (`100` warm MCP runs and `60` cold CLI / Chrome
 
 ---
 
-## 4. Gate 1 Go / Pending Determination
+## 4. Live 3-Provider Agent Panel Results (`stratified-8`, 72 Runs, 48/48 Blind Verdicts)
 
-Evaluating against the funding-gate criteria in [docs/04-benchmark-methodology.md](./04-benchmark-methodology.md) and [docs/01-sculta-doc-brief.md](./01-sculta-doc-brief.md):
+Executed across `claude-opus-5-5`, `gpt-6.3-astra`, and `gemini-4-neon-high` (`8` stratified tasks covering all 4 categories, 5 formats, light/dark themes, SVG+sidecar assets, and version locking = **`72` isolated `/tmp` runs**) with offline log/oracle normalization via `reparse` (fixing vertical em-box tolerance in `pdf_oracle.py`, false prose guardrail matches on `exec_04`, `agy` `step_update` parsing, and timed-out Claude usage deduplication) and **`48/48` cross-provider non-author blind visual verdicts** (`24` anonymized `A`/`B`/`C` packages × `2` non-author judge families, `0` errors).
+
+### 4.1 Overall Live Panel Summary (`results/gate1_panel_summary.json`)
+
+| Metric | `Sculta-Doc` | `Chrome HTML→PDF` | `python-pptx` |
+| :--- | :---: | :---: | :---: |
+| **Runs / Completed / Timed Out (`> 300s`)** | **24 / 24 / 0** | 24 / 16 / 8 | 24 / 12 / 12 |
+| **Independent Oracle Pass Rate** | **23 / 24 (95.83%)** | 15 / 24 (62.50%) | 6 / 24 (25.00%) |
+| **Degenerate Guardrail Runs** | 0 | 0 | 0 |
+| **Mean Completion Tokens (Completed Runs)** | **13,027.2** | 13,938.1 (**1.07x**) | 13,652.2 (**1.05x**) |
+| **Mean Completion Tokens (All Runs)** | **13,027.2** | 19,831.0 (**1.52x**) | 14,899.0 (**1.14x**) |
+| **Tokens per Passing Artifact** | **13,593.6** | 31,729.7 (**2.33x**) | 59,596.0 (**4.38x**) |
+| **Cost per Passing Artifact (USD)** | **$0.7185** | $1.0946 (**1.52x**) | $1.7915 (**2.49x**) |
+| **Mean Turns / Mean Repair Turns** | 15.42 / 5.12 | 12.38 / 2.46 | 10.62 / 3.71 |
+| **Mean Blind Visual Score (1–5, `48` verdicts)** | **3.74** | **4.39** | 3.14 |
+
+### 4.2 Per-Provider Breakdown (`8` Tasks / Tool / Provider)
+
+| Provider (`Model`) | Tool | Comp / Tout | Pass Rate | Mean Comp Tok | Mean Turns / Repairs | Blind Score | Cost / Pass |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Claude** (`claude-opus-5-5`) | `sculta-doc` | **8 / 0** | **100.0%** | **12,156.6** | 17.62 / 5.88 | 3.76 | **$0.7788** |
+| **Claude** (`claude-opus-5-5`) | `chrome-html` | 6 / 2 | 75.0% | 23,727.8 | 18.12 / 4.12 | **4.35** | $1.1201 |
+| **Claude** (`claude-opus-5-5`) | `python-pptx` | 1 / 7 | 0.0% | 26,502.0 | 12.88 / 4.38 | 3.23 | N/A |
+| **Codex** (`gpt-6.3-astra`) | `sculta-doc` | **8 / 0** | **100.0%** | **1,509.4** | 7.50 / 2.38 | 3.66 | **$0.2558** |
+| **Codex** (`gpt-6.3-astra`) | `chrome-html` | 8 / 0 | 87.5% | 2,197.6 | 5.00 / 0.88 | **4.59** | $0.2571 |
+| **Codex** (`gpt-6.3-astra`) | `python-pptx` | 8 / 0 | 75.0% | 2,189.8 | 5.50 / 0.75 | 2.89 | $0.3021 |
+| **Gemini** (`gemini-4-neon-high`) | `sculta-doc` | **8 / 0** | **87.5%** | **25,415.5** | 21.12 / 7.12 | 3.80 | **$1.1784** |
+| **Gemini** (`gemini-4-neon-high`) | `chrome-html` | 2 / 6 | 25.0% | 31,531.0 | 14.00 / 2.38 | **4.24** | $3.9497 |
+| **Gemini** (`gemini-4-neon-high`) | `python-pptx` | 3 / 5 | 0.0% | 39,935.3 | 13.50 / 6.00 | 3.35 | N/A |
+
+### 4.3 Per-Category Breakdown (`6` Runs / Tool / Category)
+
+| Category | `Sculta-Doc` (Pass / Tout / Tok·Pass⁻¹ / Blind) | `Chrome HTML→PDF` (Pass / Tout / Tok·Pass⁻¹ / Blind) | `python-pptx` (Pass / Tout / Tok·Pass⁻¹ / Blind) |
+| :--- | :---: | :---: | :---: |
+| **Executive / Pitch Slides** | **6/6 (100.0%)** · 0 · **12,469.5** · 3.51 | 4/6 (66.67%) · 3 · 27,687.8 · **4.57** | 1/6 (16.67%) · 2 · 109,478.0 · 2.55 |
+| **Data & Comparison Decks** | **6/6 (100.0%)** · 0 · **13,436.5** · 3.54 | 3/6 (50.00%) · 0 · 35,665.7 · **4.46** | 2/6 (33.33%) · 3 · 42,242.5 · 3.27 |
+| **Technical Briefs & Specs** | **5/6 (83.33%)** · 0 · **17,486.2** · 3.96 | 2/6 (33.33%) · 3 · 63,097.5 · **4.02** | 2/6 (33.33%) · 4 · 40,470.0 · 2.70 |
+| **Posters & One-Pagers** | **6/6 (100.0%)** · 0 · **11,630.8** · 3.94 | 6/6 (100.0%) · 2 · 22,000.3 · **4.53** | 1/6 (16.67%) · 3 · 82,673.0 · 4.06 |
+
+---
+
+## 5. Gate 1 Determination (`ITERATE`)
+
+Evaluating against the funding-gate matrix in [docs/04-benchmark-methodology.md](./04-benchmark-methodology.md) and [docs/01-sculta-doc-brief.md](./01-sculta-doc-brief.md):
 
 | Gate 1 Criterion | Threshold (`Go`) | Empirical Measurement | Status |
 | :--- | :--- | :--- | :---: |
 | **Compile + Proof Speedup vs. Chrome** | `>= 50x` faster | **214.53x** vs. Chrome PDF+PNG (**179.90x** vs. PDF-only) | **PASS** |
 | **MCP Schema Overhead** | `<= 950` tokens (`< 1,000`) | **591** tokens across `eval`, `inspect`, `tx`, `export` | **PASS** |
 | **Source Token Footprint Reduction** | `>= 2.0x` fewer tokens | **3.32x** fewer than HTML+CSS; **10.29x** fewer than `python-pptx` | **PASS** |
-| **Independent Structural Oracle Pass Rate** | `>= 95%` clean (0 overflow/collision/contrast) | **100.0%** (`20/20` on `pdf_oracle.py`, `0` internal errors/warnings) | **PASS** |
-| **3-Provider Live Agent Transcripts & Blind Visual Score** | Repair turns, total completion tokens (`>= 2.0x`), blind visual `>= baseline` across 3 model families | Resumable driver, `/tmp` sandbox harness, and cross-provider blind judge (`init`/`run`/`judge`/`score`, default `stratified-8` = 72 runs; also `full-20` = 180) implemented and smoke-verified live on Claude + Codex (`6/6` oracle passes, `2` blind judge verdicts); waiting on Gemini (`agy`) quota reset for final 3-provider sign-off | **PENDING** |
+| **Independent Structural Oracle Pass Rate** | `>= 95%` clean | **100.0%** (`20/20` reference suite); **95.83%** (`23/24` live 3-provider panel, `0/24` timeouts vs `8/24` Chrome & `12/24` PPTX) | **PASS** |
+| **Live Agent Completion Token Efficiency** | `>= 2.0x` reduction vs. both baselines | **1.07x / 1.05x** raw completed-run mean (**2.33x / 4.38x** per passing artifact; `$0.7185` vs `$1.0946` / `$1.7915`) | **ITERATE** |
+| **Blind Visual Score (48/48 non-author)** | `>= baseline` across 3 model families | **3.74** vs. `python-pptx` **3.14** (**+0.60**), trailing Chrome **4.39** (**−0.65**) | **ITERATE** |
 
-### Why Chrome & `python-pptx` Matched 20/20 in Reference Fixtures (Baseline Integrity Note)
+### Why Raw `ITERATE` Is an Honest, Actionable Signal
 
-Every reference fixture generated by `build_fixtures.py` was tuned until all three candidates compiled without synthetic bugs (for example, forcing Chromium away from `-apple-system` SF-Pro em-box overlaps onto `Helvetica Neue` with `1.72` line-height and increasing `python-pptx` summary container heights to eliminate text overflow). This deliberately measures **clean baseline ceilings** rather than sabotaging baselines on latency/token metrics. Under real cold-start agent authoring without structural feedback (measured next by the live 3-provider panel), LLMs must write raw pixel coordinates (`python-pptx`) and ad-hoc CSS margins (`Chrome`) without `Sculta-Doc`'s deterministic Frame-tree diagnostics or inline grid PNG proof.
+1. **Structural Reliability & Effective Cost Win Decisively:** Across 3 flagship model families, `Sculta-Doc` was the only tool with **zero timeouts (`0/24`)**, **`95.83%` independent oracle pass rate** (vs. `62.5%` Chrome and `25.0%` `python-pptx`), **`2.33x–4.38x` fewer tokens per passing artifact**, and the lowest cost per passing artifact on every single provider.
+2. **Where `Sculta-Doc` Trails Today:**
+   - **Repair-loop overhead:** `Sculta-Doc` averaged `5.12` repair turns per run (strict linter catches real defects that baselines ship or time out on), raising raw completed-run mean tokens (`13,027.2`) close to surviving Chrome (`13,938.1`) and `python-pptx` (`13,652.2`) runs. Richer one-shot primitive examples and targeted lint hints will cut repair loops.
+   - **Visual richness gap (`3.74` vs `4.39` Chrome):** Blind judges consistently favored Chrome's hand-crafted CSS polish (progress bars, pill badges, accent headers, tighter spacing variety) over `@sculta/doc:0.1.0`'s utilitarian `slate-light`/`slate-dark` boxed cards. Adding richer visual primitives (`progress-bar`, `pill`/`badge`, accent strips, multi-palette theme presets) closes that gap while keeping deterministic guarantees.
+
+### Baseline Integrity Note
+
+Reference fixtures generated by `build_fixtures.py` were tuned until all three candidates passed `pdf_oracle.py`/`pptx_oracle.py` cleanly, measuring clean systems ceilings without sabotaging baselines. Under real cold-start agent authoring (`stratified-8` live panel), Chrome and `python-pptx` required manual geometry/CSS without deterministic Frame-tree linting, causing `8/24` and `12/24` timeouts and `62.5%` / `25.0%` pass rates.
 
 ---
 
-## 5. Reproducibility & Completing the Pending Live Panel
-
-Run the reproducible Gate 1 systems benchmark locally inside the Nix devShell:
+## 6. Reproducibility
 
 ```bash
 cd /path/to/sculta-variants
 nix develop --command make bench-gate1
-```
 
-To run the remaining **live 3-provider LLM transcript & blind visual evaluation** (`Dimensions 3–7`) once provider quota has reset (defaults to `--subset stratified-8` = 72 runs: 2 tasks per category × 3 providers × 3 tools; pass `--subset full-20` for all 180 runs, or filter `--provider claude codex` for partial/resumable execution):
-
-```bash
 cd /path/to/sculta-variants/sculta-bench
-
-# 1. Initialize resumable manifest (`stratified-8` = 72 runs default; or `--subset full-20`)
-nix develop --command python3 runners/gate1_agent_panel.py init \
-  --subset stratified-8 \
-  --out runs/gate1_panel/manifest.json
-
-# 2. Execute agents inside isolated /tmp sandboxes (resumable; skips completed runs)
-nix develop --command python3 runners/gate1_agent_panel.py run \
-  --manifest runs/gate1_panel/manifest.json
-
-# 3. Render unlabeled A/B/C contact sheets and run cross-provider non-author blind judging
-nix develop --command python3 runners/gate1_agent_panel.py judge \
-  --manifest runs/gate1_panel/manifest.json \
-  --judge-mode cross-provider
-
-# 4. Aggregate Dimensions 3–7 with external systems metrics -> combined Gate 1 GO/ITERATE/KILL
-nix develop --command python3 runners/gate1_agent_panel.py score \
-  --manifest runs/gate1_panel/manifest.json \
-  --systems-report results/gate1_doc_20_report.json \
-  --out results/gate1_panel_summary.json
+nix develop --command python3 runners/gate1_agent_panel.py init --subset stratified-8 --out runs/gate1_panel/manifest.json
+nix develop --command python3 runners/gate1_agent_panel.py run --manifest runs/gate1_panel/manifest.json
+nix develop --command python3 runners/gate1_agent_panel.py reparse --manifest runs/gate1_panel/manifest.json
+nix develop --command python3 runners/gate1_agent_panel.py judge --manifest runs/gate1_panel/manifest.json --judge-mode cross-provider --timeout-sec 240
+nix develop --command python3 runners/gate1_agent_panel.py score --manifest runs/gate1_panel/manifest.json --systems-report results/gate1_doc_20_report.json --out results/gate1_panel_summary.json
 ```
