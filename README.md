@@ -14,8 +14,8 @@ Each major variant and shared layer lives as an independent repository under [`g
 | :--- | :--- | :--- | :--- |
 | [`sculta-variants/sculta-variants`](https://github.com/sculta-variants/sculta-variants) | `.` *(umbrella)* | Active | Suite charter, stage briefs, `.cargo/local-patch.toml` (`make check-local`), and module submodules |
 | [`sculta-variants/sculta-core`](https://github.com/sculta-variants/sculta-core) | [`sculta-core/`](./sculta-core) | Stage 1 Week 3 | Shared Rust protocol crates (`sculta-tx`, `sculta-lint`, `sculta-meta`, `sculta-proof`, `sculta-mcp`, `sculta-core`) |
-| [`sculta-variants/sculta-doc`](https://github.com/sculta-variants/sculta-doc) | [`sculta-doc/`](./sculta-doc) | Stage 1 Week 3 | Pure-Rust Typst (`0.15.1`) host, bundled OFL fonts, `@sculta/doc:0.1.0` stdlib, Frame-tree walker + 7 deterministic lints, version lockfile, CLI `--root`/MCP (`591` tok) & PDF/SVG/PNG/grid export |
-| [`sculta-variants/sculta-bench`](https://github.com/sculta-variants/sculta-bench) | [`sculta-bench/`](./sculta-bench) | Stage 1 Week 1 | Independent external oracles (`poppler` PDF oracle) and funding-gate benchmark suites |
+| [`sculta-variants/sculta-doc`](https://github.com/sculta-variants/sculta-doc) | [`sculta-doc/`](./sculta-doc) | Stage 1 Week 4 | Pure-Rust Typst (`0.15.1`) host, bundled OFL fonts, `@sculta/doc:0.1.0` stdlib, Frame-tree walker + 7 deterministic lints, version lockfile, CLI `--root`/MCP (`591` tok), `bench` runner & PDF/SVG/PNG/grid export |
+| [`sculta-variants/sculta-bench`](https://github.com/sculta-variants/sculta-bench) | [`sculta-bench/`](./sculta-bench) | Stage 1 Week 4 | Independent external oracles (`pdf_oracle.py` w/ pixel contrast, `pptx_oracle.py`), 20-task Gate 1 suite & fixtures (`gate1_doc_20.json`), and comparative runners (`gate1_bench.py`, `gate1_agent_panel.py`) |
 | `sculta-variants/sculta-2d` | — | Stage 2 (Planned) | Constraint solver, obstacle-avoiding orthogonal router, auto-labeler, 5 domain packs (`figure`, `arch`, `plan`, `cad2d`, `wire`) |
 | `sculta-variants/sculta-eda` | — | Stage 3A (Planned) | Symbolic pin/net EDA schematic & PCB synthesis + `kicad-cli` oracle |
 | `sculta-variants/sculta-motion` | — | Stage 3B (Planned) | Scene-graph + timeline motion graphics with spatio-temporal lints |
@@ -42,6 +42,7 @@ nix develop --command make check
 | [docs/02-sculta-2d-brief.md](./docs/02-sculta-2d-brief.md) | **Stage 2 (Flagship):** `Sculta-2D` — headless constraint solver, orthogonal router, auto-labeler, and 5 domain lint packs | Phase 2 architecture & solver spec |
 | [docs/03-stage3-portfolio-briefs.md](./docs/03-stage3-portfolio-briefs.md) | **Stage 3 (Compounding Suite):** Design briefs for `Sculta-EDA`, `Sculta-Motion`, `Sculta-Viz`, `Sculta-Img`, `Sculta-Audio`, plus closed-snapshot data slicing | Portfolio specs for post-Gate 2 expansion |
 | [docs/04-benchmark-methodology.md](./docs/04-benchmark-methodology.md) | Reproducible evaluation protocol, anti-gaming independent verifiers, starter task suites (20 + 25 tasks), and Go/Iterate/Kill thresholds | Funding-gate proof harness specification |
+| [docs/05-gate1-benchmark-report.md](./docs/05-gate1-benchmark-report.md) | Stage 1 Week 4 empirical Gate 1 systems & external-oracle results (`Sculta-Doc` vs. Chrome HTML→PDF & `python-pptx`) and pending LLM panel scope | Gate 1 verification report |
 
 ---
 

@@ -112,7 +112,7 @@ Instead of rendering pixels and running OCR/heuristics, `Sculta-Doc` traverses T
 | **Week 1** | `sculta-core` workspace + Typst host | `sculta-mcp`, `sculta-tx`, `sculta-lint`, `sculta-proof`, `sculta-meta`; minimal `sculta-doc` compiling Typst to PDF/PNG with CoW `tx` and CLI exit codes `0/1/2/3`. |
 | **Week 2** | Frame-tree walker + `@sculta/doc:0.1.0` | Semantic tag extraction, `OVERFLOW`, `COLLISION`, `CONTRAST`, `TYPOGRAPHY`, `ALIGNMENT`, and `ASSET_INTEGRITY` checks + silent-when-clean JSON envelope. |
 | **Week 3** | Reproducibility, sidecars, contrast & polish | Bundled OFL fonts, MCP `--root` / `SCULTA_DOC_ROOT`, Option A `#figure-ref` `.sculta-meta.json` validation, lazy 10th-percentile complex-background contrast, Option 1 `.sculta-lock.json` versioned date lock (`finalize`), 3-col multi-slide `grid` PNG, legacy `SKILL.md`, `591`-token MCP audit. |
-| **Week 4** | Gate 1 benchmark suite & report | Execute 20-task benchmark vs. `python-pptx` and headless Chrome HTML→PDF using independent verifier (see [docs/04-benchmark-methodology.md](./04-benchmark-methodology.md)). |
+| **Week 4** | Gate 1 benchmark suite & report | Execute 20-task benchmark vs. `python-pptx` and headless Chrome HTML→PDF using independent verifier (`sculta-doc bench`, `gate1_bench.py`, `pdf_oracle.py`, `pptx_oracle.py`). Empirical systems & oracle gates **passed** (`214.53x` faster than Chrome PDF+PNG, `3.32x`/`10.29x` fewer source tokens, `20/20` oracle pass; see [docs/05-gate1-benchmark-report.md](./05-gate1-benchmark-report.md)); live 3-provider LLM panel pending quota. |
 
 **Gate 1 Funding Threshold (Must Pass to Unlock Stage 2):**
 - `>= 50x` speedup on compile+lint+proof vs. headless Chrome HTML→PDF.

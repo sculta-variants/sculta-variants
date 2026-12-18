@@ -1,4 +1,4 @@
-.PHONY: fmt clippy test check check-local status
+.PHONY: fmt clippy test check check-local bench-gate1 status
 
 fmt:
 	cd sculta-core && cargo fmt --all -- --check
@@ -22,6 +22,11 @@ check-local: fmt
 	trap 'cp "$$tmp_lock" sculta-doc/Cargo.lock && rm -f "$$tmp_lock"' EXIT; \
 	(cd sculta-doc && cargo --config ../.cargo/local-patch.toml clippy --all-targets -- -D warnings && cargo --config ../.cargo/local-patch.toml test)
 	cd sculta-bench && python3 -m unittest discover -s tests -v
+
+bench-gate1:
+	cd sculta-doc && cargo build --locked --release
+	cd sculta-bench && python3 runners/gate1_bench.py --sculta-bin ../sculta-doc/target/release/sculta-doc --out results/gate1_doc_20_report.json
+	cd sculta-bench && ../sculta-doc/target/release/sculta-doc bench suites/gate1_doc_20.json --out results/sculta_doc_bench.json
 
 status:
 	git status
