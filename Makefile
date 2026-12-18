@@ -1,4 +1,4 @@
-.PHONY: fmt clippy test check check-local bench-gate1 status
+.PHONY: fmt clippy test check check-local bench-gate1 bench-gate1-panel-init status
 
 fmt:
 	cd sculta-core && cargo fmt --all -- --check
@@ -27,6 +27,9 @@ bench-gate1:
 	cd sculta-doc && cargo build --locked --release
 	cd sculta-bench && python3 runners/gate1_bench.py --sculta-bin ../sculta-doc/target/release/sculta-doc --out results/gate1_doc_20_report.json
 	cd sculta-bench && ../sculta-doc/target/release/sculta-doc bench suites/gate1_doc_20.json --out results/sculta_doc_bench.json
+
+bench-gate1-panel-init:
+	cd sculta-bench && python3 runners/gate1_agent_panel.py init --subset stratified-8 --out runs/gate1_panel/manifest.json
 
 status:
 	git status

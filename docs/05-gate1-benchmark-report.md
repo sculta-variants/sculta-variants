@@ -79,7 +79,7 @@ Evaluating against the funding-gate criteria in [docs/04-benchmark-methodology.m
 | **MCP Schema Overhead** | `<= 950` tokens (`< 1,000`) | **591** tokens across `eval`, `inspect`, `tx`, `export` | **PASS** |
 | **Source Token Footprint Reduction** | `>= 2.0x` fewer tokens | **3.32x** fewer than HTML+CSS; **10.29x** fewer than `python-pptx` | **PASS** |
 | **Independent Structural Oracle Pass Rate** | `>= 95%` clean (0 overflow/collision/contrast) | **100.0%** (`20/20` on `pdf_oracle.py`, `0` internal errors/warnings) | **PASS** |
-| **3-Provider Live Agent Transcripts & Blind Visual Score** | Repair turns, total completion tokens (`>= 2.0x`), blind visual `>= baseline` across 3 model families | Harness implemented in [`gate1_agent_panel.py`](../sculta-bench/runners/gate1_agent_panel.py); **live multi-provider run deferred** because Antigravity host quota was at ~1% (`RED`) | **PENDING** |
+| **3-Provider Live Agent Transcripts & Blind Visual Score** | Repair turns, total completion tokens (`>= 2.0x`), blind visual `>= baseline` across 3 model families | Resumable driver, `/tmp` sandbox harness, and cross-provider blind judge (`init`/`run`/`judge`/`score`, default `stratified-8` = 72 runs; also `full-20` = 180) implemented and smoke-verified live on Claude + Codex (`6/6` oracle passes, `2` blind judge verdicts); waiting on Gemini (`agy`) quota reset for final 3-provider sign-off | **PENDING** |
 
 ### Why Chrome & `python-pptx` Matched 20/20 in Reference Fixtures (Baseline Integrity Note)
 
@@ -96,18 +96,28 @@ cd /path/to/sculta-variants
 nix develop --command make bench-gate1
 ```
 
-To complete the remaining **live 3-provider LLM transcript & blind visual evaluation** (`Dimensions 3–7`) once provider quota has reset:
+To run the remaining **live 3-provider LLM transcript & blind visual evaluation** (`Dimensions 3–7`) once provider quota has reset (defaults to `--subset stratified-8` = 72 runs: 2 tasks per category × 3 providers × 3 tools; pass `--subset full-20` for all 180 runs, or filter `--provider claude codex` for partial/resumable execution):
 
 ```bash
 cd /path/to/sculta-variants/sculta-bench
-# 1. Emit the 180-run (20 tasks x 3 providers x 3 candidates) prompt/transcript manifest
-nix develop --command python3 runners/gate1_agent_panel.py init \
-  --suite suites/gate1_doc_20.json \
-  --out results/gate1_panel_manifest.json
 
-# 2. After populating recorded transcripts and anonymized blind rubric scores, evaluate Go/Iterate/Kill:
+# 1. Initialize resumable manifest (`stratified-8` = 72 runs default; or `--subset full-20`)
+nix develop --command python3 runners/gate1_agent_panel.py init \
+  --subset stratified-8 \
+  --out runs/gate1_panel/manifest.json
+
+# 2. Execute agents inside isolated /tmp sandboxes (resumable; skips completed runs)
+nix develop --command python3 runners/gate1_agent_panel.py run \
+  --manifest runs/gate1_panel/manifest.json
+
+# 3. Render unlabeled A/B/C contact sheets and run cross-provider non-author blind judging
+nix develop --command python3 runners/gate1_agent_panel.py judge \
+  --manifest runs/gate1_panel/manifest.json \
+  --judge-mode cross-provider
+
+# 4. Aggregate Dimensions 3–7 with external systems metrics -> combined Gate 1 GO/ITERATE/KILL
 nix develop --command python3 runners/gate1_agent_panel.py score \
-  --manifest results/gate1_panel_manifest.json \
+  --manifest runs/gate1_panel/manifest.json \
   --systems-report results/gate1_doc_20_report.json \
   --out results/gate1_panel_summary.json
 ```
