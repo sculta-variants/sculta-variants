@@ -18,7 +18,8 @@ check: fmt clippy test
 check-local: fmt
 	cd sculta-core && cargo clippy --locked --workspace --all-targets -- -D warnings
 	cd sculta-core && cargo test --locked --workspace
-	trap 'git -C sculta-doc checkout -- Cargo.lock >/dev/null 2>&1 || true' EXIT; \
+	tmp_lock=$$(mktemp); cp sculta-doc/Cargo.lock "$$tmp_lock"; \
+	trap 'cp "$$tmp_lock" sculta-doc/Cargo.lock && rm -f "$$tmp_lock"' EXIT; \
 	(cd sculta-doc && cargo --config ../.cargo/local-patch.toml clippy --all-targets -- -D warnings && cargo --config ../.cargo/local-patch.toml test)
 	cd sculta-bench && python3 -m unittest discover -s tests -v
 

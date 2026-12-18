@@ -13,8 +13,8 @@ Each major variant and shared layer lives as an independent repository under [`g
 | Module / Repo | Submodule Path | Status | Scope |
 | :--- | :--- | :--- | :--- |
 | [`sculta-variants/sculta-variants`](https://github.com/sculta-variants/sculta-variants) | `.` *(umbrella)* | Active | Suite charter, stage briefs, `.cargo/local-patch.toml` (`make check-local`), and module submodules |
-| [`sculta-variants/sculta-core`](https://github.com/sculta-variants/sculta-core) | [`sculta-core/`](./sculta-core) | Stage 1 Week 1 | Shared Rust protocol crates (`sculta-tx`, `sculta-lint`, `sculta-meta`, `sculta-proof`, `sculta-mcp`, `sculta-core`) |
-| [`sculta-variants/sculta-doc`](https://github.com/sculta-variants/sculta-doc) | [`sculta-doc/`](./sculta-doc) | Stage 1 Week 2 | Pure-Rust Typst (`0.15.1`) host, `@sculta/doc:0.1.0` stdlib, Frame-tree walker + 6 deterministic lints, PDF/SVG/PNG/grid export, CLI & 4-tool MCP server |
+| [`sculta-variants/sculta-core`](https://github.com/sculta-variants/sculta-core) | [`sculta-core/`](./sculta-core) | Stage 1 Week 3 | Shared Rust protocol crates (`sculta-tx`, `sculta-lint`, `sculta-meta`, `sculta-proof`, `sculta-mcp`, `sculta-core`) |
+| [`sculta-variants/sculta-doc`](https://github.com/sculta-variants/sculta-doc) | [`sculta-doc/`](./sculta-doc) | Stage 1 Week 3 | Pure-Rust Typst (`0.15.1`) host, bundled OFL fonts, `@sculta/doc:0.1.0` stdlib, Frame-tree walker + 7 deterministic lints, version lockfile, CLI `--root`/MCP (`591` tok) & PDF/SVG/PNG/grid export |
 | [`sculta-variants/sculta-bench`](https://github.com/sculta-variants/sculta-bench) | [`sculta-bench/`](./sculta-bench) | Stage 1 Week 1 | Independent external oracles (`poppler` PDF oracle) and funding-gate benchmark suites |
 | `sculta-variants/sculta-2d` | — | Stage 2 (Planned) | Constraint solver, obstacle-avoiding orthogonal router, auto-labeler, 5 domain packs (`figure`, `arch`, `plan`, `cad2d`, `wire`) |
 | `sculta-variants/sculta-eda` | — | Stage 3A (Planned) | Symbolic pin/net EDA schematic & PCB synthesis + `kicad-cli` oracle |

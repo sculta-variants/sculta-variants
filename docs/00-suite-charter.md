@@ -136,6 +136,10 @@ When violations or inspected facts exist, tools return the standardized JSON env
 | `PHASE` | `Audio` | Negative stereo correlation / mono fold-down cancellation |
 | `LOUDNESS` | `Audio` | Integrated LUFS drift outside target delivery tolerance |
 | `SEAM_DISCONTINUITY` | `Img` | Tileable texture edge wrap delta above perceptual/pixel threshold |
+| `TYPOGRAPHY` | `Doc` | Font size below format legibility floor, overcrowded whitespace density, or near-empty trailing page |
+| `ALIGNMENT` | `Doc` | Sibling containers exhibiting near-miss edge jitter (`1.0pt..5.0pt`) |
+| `ASSET_INTEGRITY` | `Doc` | Distorted aspect ratio, sub-floor effective DPI, malformed `.sculta-meta.json`, theme clash, or root escape |
+| `REPRODUCIBILITY` | `Doc`, Suite | Unpinned finalized date or unbumped mutation of source or accessed assets under `.sculta-lock.json` |
 
 ### 4.4 Cross-Tool Handoff Sidecar Spec (`.sculta-meta.json`)
 
@@ -168,6 +172,7 @@ Whenever a `Sculta-*` tool exports an artifact consumed downstream (for example,
 - Visual producers (`Sculta-2D`, `Sculta-Viz`, `Sculta-Img`, `3D sculta` SVG projections) populate `bounds`, `semantic_anchors`, `palette_tokens`, and `safe_zones`.
 - `Sculta-Audio` populates `timing_cues` (`[{ "id": "beat_01", "t_sec": 2.40, "label": "Section transition", "rms_db": -16.2 }]`).
 - `Sculta-EDA` populates `keepouts_3d` (`[{ "refdes": "USB_C1", "bbox_mm": [12.0, 0.0, 0.0, 21.0, 9.0, 3.2], "layer": "top" }]`) so 3D `sculta` cuts exact enclosure ports.
+- Any versioned/finalized document may include optional `document_version` (`{ "version", "status", "date", "finalized" }`) paired with `<doc>.sculta-lock.json` for byte-identical deterministic rebuilds.
 
 ### 4.5 Multi-Tool Coordination Pipelines
 
