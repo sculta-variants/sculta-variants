@@ -1,0 +1,9 @@
+[submodule "sculta-core"]
+	path = sculta-core
+	url = git@github.com:sculta-variants/sculta-core.git
+[submodule "sculta-doc"]
+	path = sculta-doc
+	url = git@github.com:sculta-variants/sculta-doc.git
+[submodule "sculta-bench"]
+	path = sculta-bench
+	url = git@github.com:sculta-variants/sculta-bench.git

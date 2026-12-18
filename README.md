@@ -6,13 +6,40 @@ Each tool in this suite keeps a minimal MCP schema (`eval`, `inspect`, `tx`, `ex
 
 ---
 
+## Organization & Independent Module Repositories (`sculta-variants`)
+
+Each major variant and shared layer lives as an independent repository under [`github.com/sculta-variants`](https://github.com/sculta-variants), licensed under **AGPL-3.0-only**, and tracked here as a Git submodule:
+
+| Module / Repo | Submodule Path | Status | Scope |
+| :--- | :--- | :--- | :--- |
+| [`sculta-variants/sculta-variants`](https://github.com/sculta-variants/sculta-variants) | `.` *(umbrella)* | Active | Suite charter, stage briefs, `.cargo/local-patch.toml` (`make check-local`), and module submodules |
+| [`sculta-variants/sculta-core`](https://github.com/sculta-variants/sculta-core) | [`sculta-core/`](./sculta-core) | Stage 1 Week 1 | Shared Rust protocol crates (`sculta-tx`, `sculta-lint`, `sculta-meta`, `sculta-proof`, `sculta-mcp`, `sculta-core`) |
+| [`sculta-variants/sculta-doc`](https://github.com/sculta-variants/sculta-doc) | [`sculta-doc/`](./sculta-doc) | Stage 1 Week 1 | Pure-Rust Typst (`0.15.1`) host, `@sculta/doc:0.1.0` stdlib, PDF/SVG/PNG/grid export, CLI & 4-tool MCP server |
+| [`sculta-variants/sculta-bench`](https://github.com/sculta-variants/sculta-bench) | [`sculta-bench/`](./sculta-bench) | Stage 1 Week 1 | Independent external oracles (`poppler` PDF oracle) and funding-gate benchmark suites |
+| `sculta-variants/sculta-2d` | — | Stage 2 (Planned) | Constraint solver, obstacle-avoiding orthogonal router, auto-labeler, 5 domain packs (`figure`, `arch`, `plan`, `cad2d`, `wire`) |
+| `sculta-variants/sculta-eda` | — | Stage 3A (Planned) | Symbolic pin/net EDA schematic & PCB synthesis + `kicad-cli` oracle |
+| `sculta-variants/sculta-motion` | — | Stage 3B (Planned) | Scene-graph + timeline motion graphics with spatio-temporal lints |
+| `sculta-variants/sculta-viz` | — | Stage 3C (Planned) | Linted Vega-Lite chart & map synthesis |
+| `sculta-variants/sculta-img` | — | Stage 3C (Planned) | Deterministic image, mockup, and PBR texture pipelines |
+| `sculta-variants/sculta-audio` | — | Stage 3C (Planned) | Headless DSP, narration mastering, LUFS/phase lints, and beat cue handoffs |
+| `sculta-variants/sculta-slice` | — | Appendix (Planned) | Read-only DuckDB/SQLite frozen-snapshot data slicer |
+
+Clone with all active modules:
+
+```bash
+git clone --recurse-submodules git@github.com:sculta-variants/sculta-variants.git
+nix develop --command make check
+```
+
+---
+
 ## Documentation Index
 
 | Document | Scope | Audience / Use |
 | :--- | :--- | :--- |
 | [docs/00-suite-charter.md](./docs/00-suite-charter.md) | Thesis, scope boundaries, 3-tier language strategy, shared `sculta-core` protocol, lint envelope, `.sculta-meta.json` handoff spec, and funding-gate architecture | Read first; canonical contract shared by all tools |
-| [docs/01-sculta-doc-brief.md](./docs/01-sculta-doc-brief.md) | **Stage 1 (Quick Win):** `Sculta-Doc` — pure-Rust Typst + Frame-tree structural linter for decks, technical briefs, specs, and posters | Ready to pick up for detailed design & v1 build |
-| [docs/02-sculta-2d-brief.md](./docs/02-sculta-2d-brief.md) | **Stage 2 (Flagship):** `Sculta-2D` — headless constraint solver, orthogonal router, auto-labeler, and 5 domain lint packs | Ready for Phase 2 architecture & solver design |
+| [docs/01-sculta-doc-brief.md](./docs/01-sculta-doc-brief.md) | **Stage 1 (Quick Win):** `Sculta-Doc` — pure-Rust Typst + Frame-tree structural linter for decks, technical briefs, and posters | Active implementation brief |
+| [docs/02-sculta-2d-brief.md](./docs/02-sculta-2d-brief.md) | **Stage 2 (Flagship):** `Sculta-2D` — headless constraint solver, orthogonal router, auto-labeler, and 5 domain lint packs | Phase 2 architecture & solver spec |
 | [docs/03-stage3-portfolio-briefs.md](./docs/03-stage3-portfolio-briefs.md) | **Stage 3 (Compounding Suite):** Design briefs for `Sculta-EDA`, `Sculta-Motion`, `Sculta-Viz`, `Sculta-Img`, `Sculta-Audio`, plus closed-snapshot data slicing | Portfolio specs for post-Gate 2 expansion |
 | [docs/04-benchmark-methodology.md](./docs/04-benchmark-methodology.md) | Reproducible evaluation protocol, anti-gaming independent verifiers, starter task suites (20 + 25 tasks), and Go/Iterate/Kill thresholds | Funding-gate proof harness specification |
 
@@ -37,3 +64,9 @@ Each tool in this suite keeps a minimal MCP schema (`eval`, `inspect`, `tx`, `ex
 3. **Lock scope amputations before coding:** Every brief names what is explicitly excluded (e.g., legacy proprietary round-tripping, artistic retouching). Do not admit excluded scope into v1.
 4. **Build the independent benchmark harness in parallel:** Use [docs/04-benchmark-methodology.md](./docs/04-benchmark-methodology.md) so the linter is verified by an external oracle—never self-graded solely by the tool under test.
 5. **Preserve cross-tool handoffs:** Ensure outputs emit `.sculta-meta.json` alongside `.pdf`/`.svg`/`.png`/`.wav`/`.step` so downstream tools (`Sculta-Doc`, `Sculta-Motion`, 3D `sculta`) consume bounds, anchors, palette tokens, and timing cues deterministically.
+
+---
+
+## License
+
+Licensed under [AGPL-3.0-only](./LICENSE) across the umbrella repository and every `sculta-variants` module repository.

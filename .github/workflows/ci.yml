@@ -9,8 +9,8 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  rust:
-    name: Rust (${{ matrix.os }})
+  rust-submodules:
+    name: Rust Submodules (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -19,18 +19,49 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
 
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            sculta-core
+            sculta-doc
 
-      - name: Check formatting
-        run: cargo fmt --all -- --check
+      - name: Check formatting (sculta-core & sculta-doc)
+        run: |
+          (cd sculta-core && cargo fmt --all -- --check)
+          (cd sculta-doc && cargo fmt --all -- --check)
 
-      - name: Run clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Run clippy (sculta-core & sculta-doc)
+        run: |
+          (cd sculta-core && cargo clippy --workspace --all-targets -- -D warnings)
+          (cd sculta-doc && cargo clippy --all-targets -- -D warnings)
 
-      - name: Run tests
-        run: cargo test --workspace
+      - name: Run tests (sculta-core & sculta-doc)
+        run: |
+          (cd sculta-core && cargo test --workspace)
+          (cd sculta-doc && cargo test)
+
+  bench-oracles:
+    name: Independent Oracles (ubuntu-latest)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install poppler-utils
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
+      - name: Run sculta-bench oracle tests
+        run: cd sculta-bench && python3 -m unittest discover -s tests -v

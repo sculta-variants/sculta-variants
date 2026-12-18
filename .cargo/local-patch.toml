@@ -1,0 +1,10 @@
+# Opt-in Cargo patch pointing `sculta-core` to the local submodule for cross-repo co-development.
+# Use `make check-local` or pass `cargo --config ../.cargo/local-patch.toml ...` inside `sculta-doc/`,
+# or copy to `.cargo/config.toml` (gitignored) while developing locally across both submodules.
+[patch."https://github.com/sculta-variants/sculta-core.git"]
+sculta-core = { path = "sculta-core/crates/sculta-core" }
+sculta-mcp = { path = "sculta-core/crates/sculta-mcp" }
+sculta-tx = { path = "sculta-core/crates/sculta-tx" }
+sculta-lint = { path = "sculta-core/crates/sculta-lint" }
+sculta-proof = { path = "sculta-core/crates/sculta-proof" }
+sculta-meta = { path = "sculta-core/crates/sculta-meta" }

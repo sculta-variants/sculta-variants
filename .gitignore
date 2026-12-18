@@ -41,6 +41,9 @@ __pycache__/
 bench/runs/
 bench/results/
 
+# Local Cargo config overrides
+/.cargo/config.toml
+
 # Local agent & worktree state
 .gitworktree/
 .t3/
