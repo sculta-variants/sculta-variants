@@ -10,7 +10,7 @@ Read the charter and target brief before modifying code or adding scope:
 2. [docs/00-suite-charter.md](./docs/00-suite-charter.md) — Core thesis, 3-tier language strategy, shared `sculta-core` protocol, lint envelope, and `.sculta-meta.json` sidecar spec
 3. [docs/01-sculta-doc-brief.md](./docs/01-sculta-doc-brief.md) — Stage 1 (`Sculta-Doc`: Typst + `@sculta/doc:0.1.0` + Frame-tree linter)
 4. [docs/02-sculta-2d-brief.md](./docs/02-sculta-2d-brief.md) — Stage 2 (`Sculta-2D`: constraint solver, orthogonal router, auto-labeler, 5 domain packs)
-5. [docs/03-stage3-portfolio-briefs.md](./docs/03-stage3-portfolio-briefs.md) — Stage 3 (`Sculta-EDA`, `Sculta-Motion`, `Sculta-Viz`, `Sculta-Img`, `Sculta-Audio`, `sculta-slice`)
+5. [docs/03-stage3-portfolio-briefs.md](./docs/03-stage3-portfolio-briefs.md) — Stage 3 (`Sculta-EDA`, `Sculta-Motion`, `Sculta-Viz`, `Sculta-Img`, `Sculta-Audio`, `Sculta-Stage`, `sculta-slice`)
 6. [docs/04-benchmark-methodology.md](./docs/04-benchmark-methodology.md) — Independent oracle verification and Go/Iterate/Kill thresholds
 
 ## Non-Negotiable Suite Invariants

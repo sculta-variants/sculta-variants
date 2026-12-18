@@ -87,6 +87,8 @@ dim(lab.north_wall, label="4.50 m")
 5. **Spatial Index & Vector/Raster Pipeline (`rstar`, `usvg`, `resvg`, `tiny-skia`, `dxf`):**
    - Runs O(n log n) spatial overlap/near-gap queries directly on the solved scene graph, then emits deterministic SVG, DXF, PDF, CPU-rendered inline PNG proof, and `.sculta-meta.json`.
 
+**Workspace Crate Split (Stage 3 Reuse Boundary):** Stage 2 organizes the engine into three crates rather than one monolith: **`sculta-scene2d`** (typed 2D Semantic Scene IR, `cosmic-text` glyph measurement, `rstar` label-collision solver, universal 2D spatial/contrast lints, SVG/PNG/`.sculta-meta.json` emitters—consumed across `Sculta-2D`, `Sculta-EDA`, `Sculta-Viz`, `Sculta-Motion`, and `Sculta-Stage`), **`sculta-route`** (Hanan/visibility A* orthogonal router + optional Sugiyama hierarchical rank seeder—reused by `Sculta-EDA` and `Sculta-Stage` leaders), and **`sculta-2d`** (the linear constraint solver, pipe DSL, and five domain packs).
+
 ---
 
 ## 5. Universal & Pack-Specific Deterministic Lints
@@ -135,5 +137,5 @@ All diagnostics conform to [docs/00-suite-charter.md](./00-suite-charter.md)'s e
 
 - **Over-constrained solver UX:** Standard Cassowary errors are cryptic; detailed design must preserve symbolic source provenance on every variable/constraint so conflict messages map back to exact user/agent statements.
 - **Dense crossing routing performance:** A* across high-density diagrams (>80 nodes) can spike latency; mitigation is hierarchical zone-first routing (route inter-zone trunks first, then intra-zone edges) and bounded search budgets with clean fallback diagnostics.
-- **Open Question 1 (Constraint vs. Force-Directed Hybrid):** Should `figure` / `arch` allow an optional `auto_arrange()` Sugiyama/hierarchical seed *before* constraint tightening for completely unpositioned graphs? *(Recommended yes—as an explicit opt-in pass feeding fixed initial ranks into the deterministic solver.)*
+- **Open Question 1 (Constraint vs. Force-Directed Hybrid):** Should `figure` / `arch` allow an optional `auto_arrange()` Sugiyama/hierarchical seed *before* constraint tightening for completely unpositioned graphs? *(Recommended yes—living in `sculta-route` as an explicit opt-in pass feeding fixed initial ranks into the deterministic solver, reused by `Sculta-EDA` and making optional Graphviz `.dot` / Mermaid flowchart `ingest` adapters straightforward without turning DOT/Mermaid into the suite's core rendering DSL.)*
 - **Open Question 2 (DXF Entity Subset):** Which exact DXF version and entity subset (`LINE`, `LWPOLYLINE`, `ARC`, `CIRCLE`, `TEXT`/`MTEXT`, `DIMENSION`, layers) are needed for clean CAD interoperability without chasing full AutoCAD parity? *(Recommended R2010 ASCII DXF restricted to those 7 clean entities.)*

@@ -38,7 +38,7 @@ A custom DSL only improves LLM reliability when standard formats force agents in
 | Tier | Strategy | When to Choose | Suite Assignments |
 | :--- | :--- | :--- | :--- |
 | **Tier 1: Wrap Pretrained DSL** | Embed an existing deterministic language directly; add zero new syntax—deliver value via millisecond runtime, CoW `tx`, inline PNG proofs, and structural lints. | An LLM-pretrained, deterministic declarative language already exists and expresses semantics cleanly. | **`Sculta-Viz`** (Vega-Lite), Closed-Snapshot Data Slicer (DuckDB SQL) |
-| **Tier 2: Augment Pretrained DSL with Semantic Stdlib** | Keep the host grammar untouched; bundle a ~15–25 primitive standard library solving layout boilerplate and exposing semantic roles to the linter. | Base language is well known, but raw usage causes recurring layout/theme/boilerplate errors. | **`Sculta-Doc`** (Typst + `@sculta/doc` slide/grid/callout stdlib) |
+| **Tier 2: Augment Pretrained DSL with Semantic Stdlib** | Keep the host grammar untouched; bundle a ~15–25 primitive standard library solving layout boilerplate and exposing semantic roles to the linter. | Base language is well known, but raw usage causes recurring layout/theme/boilerplate errors. | **`Sculta-Doc`** (Typst + `@sculta/doc` slide/grid/callout stdlib), **`Sculta-Stage`** (`sculta-stage.json` manifest + semantic framing helpers + zero-Rust stdin/stdout `ingest` adapter preserving host-owned YAML/JSON schemas) |
 | **Tier 3: Minimal `Sculta-Pipe` DSL** | Define a compact, line-oriented pipe/constraint DSL with lazy grammar lookup via `inspect(topic=...)`. | No existing standard avoids `(x, y)` coordinate guessing, UUID management, or imperative GUI scripting. | **`Sculta-2D`**, **`Sculta-EDA`**, **`Sculta-Motion`**, **`Sculta-Img`**, **`Sculta-Audio`** |
 
 ---
@@ -123,16 +123,17 @@ When violations or inspected facts exist, tools return the standardized JSON env
 | Code | Domain Scope | Deterministic Condition |
 | :--- | :--- | :--- |
 | `OVERFLOW` | `Doc`, `2D`, `Viz`, `Motion` | Rendered glyph/content bounds exceed container or artboard bounds |
-| `COLLISION` | `Doc`, `2D`, `Viz`, `Motion` | Non-nested sibling elements intersect or occlude each other |
-| `CONTRAST` | `Doc`, `2D`, `Viz`, `Motion`, `Img` | Foreground/background WCAG 2.1 luminance ratio below AA threshold (4.5:1 normal, 3.0:1 large/UI) |
-| `CLEARANCE` | `2D`, `EDA`, `3D` | Physical/corridor/trace separation below minimum rule |
-| `NEAR_GAP` | `2D`, `3D` | Elements within suspicious near-contact gap (neither snapped nor clearly separated) |
-| `UNCONNECTED` | `2D`, `EDA` | Dangling port, broken connector, floating net, or unreachable architectural room |
+| `COLLISION` | `Doc`, `2D`, `Viz`, `Motion`, `Stage` | Non-nested sibling elements intersect or occlude each other |
+| `CONTRAST` | `Doc`, `2D`, `Viz`, `Motion`, `Img`, `Stage` | Foreground/background WCAG 2.1 luminance ratio below AA threshold (4.5:1 normal, 3.0:1 large/UI) |
+| `CLEARANCE` | `2D`, `EDA`, `3D`, `Stage` | Physical/corridor/trace separation below minimum rule |
+| `NEAR_GAP` | `2D`, `3D`, `Stage` | Elements within suspicious near-contact gap (neither snapped nor clearly separated) |
+| `UNCONNECTED` | `2D`, `EDA`, `Stage` | Dangling port, broken connector, floating net, or unreachable architectural room |
 | `ERC_ERROR` | `EDA` | Electrical rule failure (power short, floating input, voltage domain mismatch) |
 | `DRC_ERROR` | `EDA` | Physical PCB design rule failure (trace width, keepout violation, drill/pad clearance) |
-| `CLIPPING` | `Img`, `Audio`, `Motion`, `Doc` | Out-of-gamut/peak sample clipping (`> -1.0 dBTP` audio or channel saturation) or viewport truncation |
-| `TIMING` | `Motion`, `Audio` | Reading-speed dwell-time shortfall, keyframe teleport jump, or splice click discontinuity |
-| `OCCLUSION` | `Viz`, `2D` | Marker/label occlusion density above threshold or unreadable axis ticks |
+| `CLIPPING` | `Img`, `Audio`, `Motion`, `Doc`, `Stage` | Out-of-gamut/peak sample clipping (`> -1.0 dBTP` audio or channel saturation) or viewport truncation |
+| `TIMING` | `Motion`, `Audio`, `Stage` | Reading-speed dwell-time shortfall, keyframe teleport jump, or splice click discontinuity |
+| `OCCLUSION` | `Viz`, `2D`, `Stage` | Marker/label occlusion density above threshold, buried 3D target, or unreadable axis ticks |
+| `CROSSING` | `2D`, `Stage` | Non-zero edge or projected label leader-line crossings above budget |
 | `PHASE` | `Audio` | Negative stereo correlation / mono fold-down cancellation |
 | `LOUDNESS` | `Audio` | Integrated LUFS drift outside target delivery tolerance |
 | `SEAM_DISCONTINUITY` | `Img` | Tileable texture edge wrap delta above perceptual/pixel threshold |
@@ -172,6 +173,7 @@ Whenever a `Sculta-*` tool exports an artifact consumed downstream (for example,
 - Visual producers (`Sculta-2D`, `Sculta-Viz`, `Sculta-Img`, `3D sculta` SVG projections) populate `bounds`, `semantic_anchors`, `palette_tokens`, and `safe_zones`.
 - `Sculta-Audio` populates `timing_cues` (`[{ "id": "beat_01", "t_sec": 2.40, "label": "Section transition", "rms_db": -16.2 }]`).
 - `Sculta-EDA` populates `keepouts_3d` (`[{ "refdes": "USB_C1", "bbox_mm": [12.0, 0.0, 0.0, 21.0, 9.0, 3.2], "layer": "top" }]`) so 3D `sculta` cuts exact enclosure ports.
+- `Sculta-Stage` populates `bounds`, 2D projected `semantic_anchors` (from visible 3D meshes/markers so `Sculta-2D`, `Sculta-Doc`, and `Sculta-Motion` can attach callouts directly to rendered 3D plates), `safe_zones`, and optional solved 3D camera/marker coordinates for downstream web viewers.
 - Any versioned/finalized document may include optional `document_version` (`{ "version", "status", "date", "finalized" }`) paired with `<doc>.sculta-lock.json` for byte-identical deterministic rebuilds.
 
 ### 4.5 Multi-Tool Coordination Pipelines
@@ -194,6 +196,14 @@ flowchart LR
     S2D_PUB -->|"diagram scenes + anchors"| MOT
     AUD["Sculta-Audio (Mastered Audio + Cues)"] -->|"WAV + timing_cues (.sculta-meta.json)"| MOT
   end
+
+  subgraph Staging["3D Staging and Atlas Loop"]
+    ATLAS["Static 3D Meshes and Atlases (.glb + host YAML or JSON ingest)"] -->|"Scene IR"| STAGE["Sculta-Stage (3D Framing and Atlas Choreography)"]
+    S3D -->|"assembly .glb + meta"| STAGE
+    STAGE -->|"rendered 3D plates + projected anchors (.png + meta)"| S2D_PUB
+    STAGE -->|"verified 3D plates + safe_zones (.png + meta)"| DOC_PUB
+    STAGE -->|"sequenced camera plates + anchors"| MOT
+  end
 ```
 
 ### 4.6 Shared Rust Workspace (`sculta-core`)
@@ -208,6 +218,17 @@ Stage 1 creates the shared workspace under one Cargo workspace so Stage 2 and St
 | `sculta-proof` | Fast CPU PNG encoding (`tiny-skia` / `png`), contact-sheet grid composer, inline MCP image attachment wrapper |
 | `sculta-meta` | Read/write/validate `.sculta-meta.json` sidecars with SHA-256 source provenance and coordinate-unit conversion |
 
+#### Stage 2 Shared 2D Backend Crates (`sculta-scene2d` & `sculta-route`)
+
+Rather than standardizing on a Graphviz/DOT rendering DSL (which fits only graph-topology tools) or passing raw SVG internally (which erases semantic roles), Stage 2 extracts two shared internal crates beneath `Sculta-2D`'s constraint-solver frontend when Stage 2 is built—not prematurely in Stage 1:
+
+| Crate | Responsibility | Downstream Consumers |
+| :--- | :--- | :--- |
+| `sculta-scene2d` | Typed **2D Semantic Scene IR** (the non-Typst equivalent of Typst's `Frame` tree: `sculta_id`, semantic role, bbox, z-order, paint), `cosmic-text` glyph measurement, `rstar` label-collision solver, universal 2D spatial/contrast lints, and deterministic SVG / `tiny-skia` PNG / `.sculta-meta.json` emitters | `Sculta-2D`, `Sculta-EDA`, `Sculta-Viz`, `Sculta-Motion`, `Sculta-Stage` *(2D label/callout overlays)* |
+| `sculta-route` | Hanan/visibility A* orthogonal router + optional Sugiyama hierarchical rank seeder (Graphviz-style topology layout pass) | `Sculta-2D`, `Sculta-EDA`, `Sculta-Stage` *(leader-line routing)* |
+
+Because this shared layer sits *below* Graphviz/DOT and *above* raw SVG, every variant keeps its domain-native authoring format (zero universal Graphviz DSL tax) while sharing one semantic linting, labeling, and rendering backend—and optional Graphviz `.dot` or Mermaid flowchart `ingest` adapters can plug straight into `sculta-route` + `sculta-scene2d` later without becoming the core DSL.
+
 ---
 
 ## 5. Funding-Gated Staged Roadmap
@@ -219,6 +240,6 @@ Rather than building a large unproven platform upfront, work proceeds in **three
    - *Funds Stage 2 by:* Proving the 4-tool + deterministic-lint loop generalizes outside 3D CAD and delivering the reusable `sculta-core` workspace.
 2. **Stage 2 — Flagship Larger Win (Months 2–4): `Sculta-2D`**
    - *Why second:* Harder engineering (2D constraint solver + obstacle-avoiding orthogonal router + automatic label placement), 10x wider payoff—replacing raw LLM SVG/TikZ/Mermaid/CAD boilerplate across technical figures, architecture diagrams, floor plans, mechanical drawings, and wireframes.
-   - *Funds Stage 3 by:* Delivering the shared 2D spatial/routing kernel and proving seamless `Sculta-2D` → `Sculta-Doc` handoffs.
-3. **Stage 3 — Compounding Verticals & Pipeline Stages (Month 5+): `Sculta-EDA`, `Sculta-Motion`, `Sculta-Viz`, `Sculta-Img`, `Sculta-Audio`**
-   - Built atop `sculta-core` and `Sculta-2D`'s spatial primitives to complete both the **Hardware Loop** and the **Research/Explainer Publishing Loop**.
+   - *Funds Stage 3 by:* Delivering the shared `sculta-scene2d` (Semantic 2D Scene IR, label solver, universal 2D lints, SVG/PNG emitter) and `sculta-route` (orthogonal router + Sugiyama seeder) crates and proving seamless `Sculta-2D` → `Sculta-Doc` handoffs.
+3. **Stage 3 — Compounding Verticals & Pipeline Stages (Month 5+): `Sculta-EDA`, `Sculta-Motion`, `Sculta-Viz`, `Sculta-Img`, `Sculta-Audio`, `Sculta-Stage`**
+   - Built atop `sculta-core` and `Sculta-2D`'s spatial primitives to complete the **Hardware Loop**, the **Research/Explainer Publishing Loop**, and the **3D Staging & Atlas Loop**.

@@ -1,6 +1,6 @@
 # Stage 3 Portfolio Briefs: Compounding Verticals & Pipeline Stages
 
-Once `sculta-core` (Stage 1) and `Sculta-2D`'s spatial/routing kernel (Stage 2) pass Gate 1 and Gate 2, Stage 3 expands into high-moat verticals and deterministic pipeline stages that share crates and coordinate via `.sculta-meta.json`.
+Once `sculta-core` (Stage 1) and `Sculta-2D`'s shared backend crates (`sculta-scene2d` and `sculta-route`, Stage 2) pass Gate 1 and Gate 2, Stage 3 expands into high-moat verticals and deterministic pipeline stages that share crates and coordinate via `.sculta-meta.json`.
 
 ---
 
@@ -15,7 +15,7 @@ Once `sculta-core` (Stage 1) and `Sculta-2D`'s spatial/routing kernel (Stage 2) 
 - **Killer Deterministic Lints (Zero-ML):**
   - **`ERC_ERROR`:** Floating input pins, two output pins shorted, unconnected power flags, voltage-domain mismatches (e.g., 5V output wired directly to 3.3V-max input), missing decoupling caps exceeding pin distance limits.
   - **`DRC_ERROR`:** Trace-to-trace / pad-to-pad clearance, trace width below current-carrying ampacity rule, unrouted nets (`UNCONNECTED`), silkscreen-over-exposed-pad overlap, keepout violations, drill-to-edge minimum margin.
-- **Crates Reused from Stages 1–2:** `sculta-core` (MCP/CoW `tx`/lint/PNG), `Sculta-2D`'s `rstar` spatial clearance engine, A* grid/octilinear router (adapted for multi-layer PCB tracks + vias), and glyph measurement for readable silkscreen/schematic labels.
+- **Crates Reused from Stages 1–2:** `sculta-core` (MCP/CoW `tx`/lint/PNG), `sculta-scene2d` (`rstar` spatial clearance, `cosmic-text` silkscreen/schematic label measurement, SVG/PNG emitters), and `sculta-route` (Sugiyama block seeding + A* grid/octilinear router adapted for multi-layer PCB tracks and vias).
 - **Handoffs & Exports:**
   - Exports `.kicad_sch`, `.kicad_pcb`, SPICE netlist, Gerber/Excellon fabrication zips, schematic `.svg`/`.pdf`, and layered top/bottom PNG proofs.
   - Emits `.sculta-meta.json` populated with `keepouts_3d` (board outline + tall components + connector port rects) so **3D `sculta`** cuts matching enclosure apertures automatically.
@@ -39,7 +39,7 @@ Once `sculta-core` (Stage 1) and `Sculta-2D`'s spatial/routing kernel (Stage 2) 
   - **`TIMING` (Reading-Speed Dwell Check):** Computes rendered word count of on-screen captions/callouts vs. visible duration above opacity threshold; flags frames where required reading time exceeds dwell duration (e.g., `< 180 WPM` equivalent).
   - **`TIMING` (Discontinuity / Teleport Check):** Flags sudden position/scale discontinuities across adjacent frames outside explicit cuts.
   - **`CONTRAST`:** WCAG contrast check across animated background transitions.
-- **Crates Reused from Stages 1–2:** `sculta-core`, `Sculta-2D` scene graph + `cosmic-text` text bounds + `tiny-skia`/`resvg` CPU frame rasterizer (multi-threaded Rayon frame pipeline).
+- **Crates Reused from Stages 1–2:** `sculta-core` + `sculta-scene2d` (typed 2D Semantic Scene IR, `cosmic-text` text bounds, `rstar` label/collision checks, and `tiny-skia`/`resvg` CPU frame rasterizer in a multi-threaded Rayon frame pipeline).
 - **Handoffs & Exports:**
   - Consumes `Sculta-2D`/`Sculta-Viz`/`Sculta-Img` `.svg`/`.png` + `.sculta-meta.json`, plus `Sculta-Audio` `.wav` + `timing_cues`.
   - Inline proof is a **millisecond filmstrip contact-sheet PNG** showing key timestamps + transition midpoints.
@@ -61,7 +61,7 @@ Once `sculta-core` (Stage 1) and `Sculta-2D`'s spatial/routing kernel (Stage 2) 
   - **`CLIPPING`:** Labels/annotations clipped outside SVG canvas bounds.
   - **`CONTRAST` & Colorblind Safety:** Computes pairwise perceptual distance ($\Delta E_{2000}$) of categorical series colors under simulated deuteranopia/protanopia—flagging indistinguishable series.
   - **Statistical Honesty Warnings:** Bar charts with non-zero baseline axes, dual-axis scale distortion warnings, missing axis units/titles.
-- **Crates Reused from Stages 1–2:** `sculta-core` + `Sculta-2D`'s `rstar` label-collision solver + `usvg`/`resvg`/`tiny-skia`.
+- **Crates Reused from Stages 1–2:** `sculta-core` + `sculta-scene2d` (typed 2D Semantic Scene IR, `rstar` label-collision solver, and `usvg`/`resvg`/`tiny-skia` SVG/PNG emitters).
 - **Handoffs & Exports:** Exports `.svg`, `.png`, standalone interactive `.html`, and `.sculta-meta.json` (with `semantic_anchors` per data series/callout) for embedding into `Sculta-Doc` or animating inside `Sculta-Motion`.
 - **Explicit Amputations:** No bespoke custom artistic infographics (use `Sculta-2D`), no full BI dashboard server.
 - **Entry / Exit Criteria:**
@@ -109,6 +109,40 @@ Once `sculta-core` (Stage 1) and `Sculta-2D`'s spatial/routing kernel (Stage 2) 
 - **Entry / Exit Criteria:**
   - *Entry:* Stage 1 Gate passed (`sculta-core` ready).
   - *Exit:* 0 clipping/DC/splice-click/LUFS failures across 15 mixing & synth tasks + verified audio-to-video sync round-trip with `Sculta-Motion`.
+
+---
+
+## 6. `Sculta-Stage` — Headless 3D Staging, Framing & Domain Atlas Choreography (`Stage 3D`)
+
+- **Role:** Headless 3D staging, semantic camera solving, spatial annotation/label linting, and multi-viewport CPU proof rendering over static 3D scenes and reference atlases—replacing manual `(x, y, z)` camera/marker guesswork and slow headless-browser WebGL authoring loops.
+- **Language Strategy:** **Tier 2 + Zero-Rust Adapter Protocol** (`sculta-stage.json` manifest + semantic framing helpers + stdin/stdout `ingest` adapter hook preserving host-owned YAML/JSON schemas without forcing downstream projects to abandon custom formats or write Rust tooling).
+- **One Kernel, Domain Packs:**
+
+| Domain Pack | Target Artifacts | Pack Capabilities & Semantics |
+| :--- | :--- | :--- |
+| **`cad` / `showcase`** | Product tours, exploded CAD assemblies (paired with upstream 3D `sculta` `.glb` exports), architectural/robotic walkthroughs | `Y-up`/`Z-up` coordinate frames, component visibility sets, section/cutaway planes, exploded-view framing, and multi-viewport callout placement |
+| **`anatomy` / `medical`** | Non-diagnostic anatomical & neuroscience atlases (e.g., `brain-atlas`), surgical/biomechanical reference plates | `RAS`/`LPS` coordinate frames, canonical views (`axial`, `coronal`, `sagittal`, `ventral`, `oblique-*`), bilateral `L`/`R` hemisphere parity & midsagittal cutaway clipping, tractography/polyline streamlines (`.tck`/`.trk`/JSON) + endpoint-connectedness checks, sulcus/lesion surface snapping, and optional pre-segmented surface/labelmap inputs |
+
+- **Zero-Rust Host Adoption Protocol (Progressive Ladder):**
+  - **Tier 0 — Manifest Only (`sculta-stage.json`, zero code):** Declaratively binds `pack`, `coord_system`, `units`, multi-viewport profiles (e.g., `wide` + `compact` lesson shells), entity-to-mesh/polyline patterns, and lint thresholds. Ships as a prebuilt static binary (`nix` / `brew` / `npx` / `uvx` / GitHub Releases) with `sculta-stage init` asset discovery and starter manifest scaffolding.
+  - **Tier 1 — Native `adapter.ingest` Hook (~50–80 LOC in host's own language):** Configured as a stdin/stdout command (Node, Python, Go) in `sculta-stage.json` that invokes the host repository's existing schema/catalog parser, forwards host schema/catalog errors verbatim into `LintReport`, and projects domain scenes/cues into `Sculta-Stage`'s flat canonical Scene IR JSON. Custom binary geometry (e.g., compressed streamline buffers) plugs in via a one-line preprocess/export step to standard polyline JSON/binary.
+  - **Read + Diagnose + Suggest (never mangle host YAML):** Rather than owning a YAML emitter that strips comments or domain formatting, `Sculta-Stage` returns structured remediation payloads (`suggested_fix` solved `camera` poses, surface-snapped `mni`/`pointsMni` coordinates) and `.sculta-meta.json` sidecars for the agent or host script to apply cleanly.
+- **Semantic Primitives:**
+  - `frame(teaching=[...], context=[...], view="oblique-posterior", margin=0.12, viewports=["wide", "compact"])`
+  - `cutaway(plane=..., ratio=...)`, `snap_surface(target=...)` / `snap_between(a, b)` (for markers/curves), `label(target, text)`
+- **Killer Deterministic Lints (Zero-ML):**
+  - **`CLIPPING`:** Multi-viewport (`wide` + `compact`) teaching-geometry coverage, safe-margin clipping, and screen-space centering (excluding context shells unless explicitly targeted).
+  - **`OCCLUSION`:** CPU z-buffer visibility fraction per teaching mesh and curve endpoint (catches buried targets and stacked bilateral symmetry).
+  - **`COLLISION` & `CROSSING`:** Projected 2D label pill overlap and leader-line crossings checked via `rstar`.
+  - **`NEAR_GAP` / `CLEARANCE`:** 3D marker spheres, pins, and sulcus curves verified for surface/curve contact rather than floating off-mesh.
+  - **`UNCONNECTED`:** Visible curve/tract bundles checked against declared endpoint entities or active subset filters (zero dangling fibre bundles).
+  - **`CONTRAST` & `TIMING`:** WCAG contrast sampled behind projected labels and active signal overlays (plus policy checks such as selection dimming active tracers or non-zero `turntable` on labeled scenes), alongside cue/cascade dwell and ordering checks.
+- **Crates Reused from Stages 1–2:** `sculta-core` (`sculta-mcp`, `sculta-tx`, `sculta-lint`, `sculta-proof`, `sculta-meta`), `sculta-scene2d` (projected 2D overlay Scene IR, `rstar` label-collision solver, `cosmic-text` label measurement), `sculta-route` (leader-line routing), plus a pure-Rust static mesh/polyline loader (`gltf`) and CPU software rasterizer.
+- **Handoffs & Exports:** Inline multi-viewport CPU PNG contact sheet (`wide` + `compact` + teaching-bbox debug overlay), static rendered `.png` plates, solved camera/marker JSON, and `.sculta-meta.json` populated with projected 2D `semantic_anchors` so `Sculta-2D` routes callouts onto 3D plates, `Sculta-Doc` embeds verified figures, and `Sculta-Motion` animates sequenced shots.
+- **Explicit Amputations:** Strictly non-diagnostic reference atlases, education, and scientific visualization over pre-segmented static geometry—no clinical/diagnostic DICOM/PACS viewing or patient-specific diagnostic claims; no ML segmentation or volumetric raymarching in v1; no constructive 3D solid modeling/CSG (handled by upstream 3D `sculta`); no interactive WebGL viewer runtime (host web apps remain the runtime and external oracle).
+- **Entry / Exit Criteria:**
+  - *Entry:* Stage 2 Gate passed (`sculta-core` + `Sculta-2D` spatial/label primitives ready).
+  - *Exit:* `>= 95%` pass rate verified independently by a headless WebGL/Playwright oracle across 15 reference scenes (CAD assemblies + anatomical atlas lessons such as `brain-atlas`), `> 25x` faster inner-loop proof than headless WebGL, and verified zero-Rust `ingest` adapter + `.sculta-meta.json` handoff into `Sculta-2D`/`Sculta-Doc`.
 
 ---
 
