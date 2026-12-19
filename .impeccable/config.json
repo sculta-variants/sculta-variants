@@ -1,3 +1,18 @@
 {
-  "buildPath": "code"
+  "buildPath": "code",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "repeated-container-text",
+        "value": "*",
+        "files": [
+          "site/index.html"
+        ],
+        "createdAt": "2026-12-19T19:27:48.043Z",
+        "reason": "FIG 1 renders eval/inspect/export in mutually exclusive desktop SVG (>640px) and mobile SVG (<=640px) plus .flow-controls button bar; only two are visible per viewport."
+      }
+    ]
+  }
 }

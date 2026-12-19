@@ -14,6 +14,13 @@ Zero-build static HTML/CSS/JS + structured JSON data file (`site/data/status.jso
 
 - **Jane (primary evaluator & user):** Wants to try tools like `sculta` so her AI agents can create and update non-3D documents (slide decks, technical briefs, posters, and planned diagrams) faster, more accurately, and with higher visual quality.
 - **Ailish (software engineer & architect):** Wants to understand how `sculta` was extended beyond 3D — the shared protocol, design tradeoffs, independent verification discipline, and honest roadmap separating built code from notional concepts.
+- **AI / Systems Researcher:** Wants formal language budgets, compiler-tower lowering paths, four-layer quality separation, honest Stage 1.0–1.5.4 empirical analysis, and falsifiable Stage 2/3 hypotheses without wading through CLI minutiae.
+
+### 3-Persona Documentation Split
+
+- **Jane** → `README.md` + `site/` (`sculta-variants.github.io`, including `Sheet 04B` Lowering Map)
+- **Ailish** → tight Charter (`docs/00-suite-charter.md`) + `docs/language-map.json` + stage briefs (`docs/01`–`03`, `06`–`08`) + benchmarks (`docs/04`–`05`)
+- **AI / Systems Researcher** → planned `docs/10-research-whitepaper.md` (currently tracked in `docs/09-methodology-formalism-and-whitepaper-plan.md`; co-authored with checkpoints CP1–CP4)
 
 ## Product Purpose
 
@@ -32,10 +39,10 @@ A suite of pure-Rust, closed-world headless artifact synthesis tools sharing one
 ## Capabilities and Constraints
 
 - Zero build step for the published site (native HTML, CSS, ES modules, inline/static SVG, `data/status.json`).
-- **Evidence discipline:** Never fabricate future benchmark numbers or hide `ITERATE` verdicts. Clearly label **Built** modules (`sculta-core`, `Sculta-Doc`, `sculta-bench`) versus **Notional (Unbuilt / Unvalidated)** concepts (Stage 2 `Sculta-2D` and all 7 Stage 3 modules).
+- **Evidence discipline:** Never fabricate future benchmark numbers or hide `ITERATE` verdicts. Clearly label **Built** modules (`sculta-core`, `Sculta-Doc`, `sculta-bench`) versus **Notional (Unbuilt / Unvalidated)** concepts (Stage 2 `Sculta-2D` and all 8 Stage 3 modules, including low-priority Appendix B `Sculta-Web`).
 - **Real-world proof first:** Lead with end-to-end live agent outcomes (*how fast after you ask, how accurate, what visual quality*) ahead of raw systems micro-benchmarks.
 - **Native proof specimens:** Embed verified rendered `Sculta-Doc` output proofs as flat, hairline-bordered Diazo Blueprint specimen plates with keyboard-accessible lightbox inspection — no glossy mockups or drop shadows.
-- **Equal billing + plain-language depth:** Give all 10 variants equal binder slots with unmistakable **Built** vs. **Notional** markers and a plain-language *How & Why It Works* (or *How We Expect It to Work*) deep dive for each.
+- **Equal billing + plain-language depth:** Give all 11 variants equal binder slots with unmistakable **Built** vs. **Notional** markers (`2 Built · 9 Notional`) and a plain-language *How & Why It Works* (or *How We Expect It to Work*) deep dive for each.
 - **Plain, sharp writing:** Minimal software jargon; translate insider terms (`CoW`, `Tout`, `RSS`, `Amputations`, `funding gates`) into plain English while keeping exact command and file names (`eval`, `inspect`, `tx`, `export`, `.sculta-meta.json`) intact. Zero AI tells.
 - **Verified quickstart:** Provide copyable CLI and MCP setup snippets using only real, verified commands and flags.
 - **Figure integrity:** Quantitative charts follow `tufte` principles — aligned zero-based scales for bars, explicit units/denominators/sample sizes, non-color redundant labeling, and accessible HTML table/text equivalents alongside every graphic.
@@ -49,18 +56,19 @@ A suite of pure-Rust, closed-world headless artifact synthesis tools sharing one
 
 ## Evidence on Hand
 
-- Canonical architecture & portfolio briefs: `docs/00-suite-charter.md`, `docs/01-sculta-doc-brief.md`, `docs/02-sculta-2d-brief.md`, `docs/03-stage3-portfolio-briefs.md`, `docs/04-benchmark-methodology.md`, `docs/05-gate1-benchmark-report.md`, `docs/06-sculta-doc-field-test-plan.md`, `docs/07-sculta-doc-correctness-review.md`.
-- Measured Gate 1 systems report: `sculta-bench/results/gate1_doc_20_report.json` (`20/20` independent oracle pass, `4.47 ms` warm MCP p50 = `206.95×` faster than Chrome PDF+PNG `925.54 ms`, `595` MCP schema tokens — Stage 1.5.1 binary/fixtures).
-- Measured `sculta-doc bench` report: `sculta-bench/results/sculta_doc_bench.json` (`4.05 ms` warm p50, `20/20` internal 0 errors / 0 warnings, `20/20` Poppler oracle pass).
-- Measured Gate 1 v1.0 live 3-provider agent panel: `sculta-bench/results/gate1_panel_summary.json` (`72` runs, `48/48` non-author blind verdicts, **`ITERATE`**: `95.83%` oracle pass / `0` timeouts / `2.33×–4.38×` fewer tokens per passing artifact, vs. `1.07×` raw completed-run tokens and `3.74` vs `4.39` Chrome blind visual score).
-- Measured Gate 1 v1.5.0 27-run canary (published on the site): `sculta-bench/results/gate1_panel_v1_5_canary_summary.json` (`9/9` = `100%` oracle pass vs `4/9` Chrome and `3/9` python-pptx, `3.56×` fewer tokens per valid doc vs Chrome, `4.15/5` blind visual vs `4.36/5` Chrome, `ITERATE`).
+- Canonical architecture, portfolio briefs, and plans: `docs/00-suite-charter.md`, `docs/01-sculta-doc-brief.md`, `docs/02-sculta-2d-brief.md`, `docs/03-stage3-portfolio-briefs.md`, `docs/04-benchmark-methodology.md`, `docs/05-gate1-benchmark-report.md`, `docs/06-sculta-doc-field-test-plan.md`, `docs/07-sculta-doc-correctness-review.md`, `docs/08-viz-tufte-and-web-plan.md`, `docs/09-methodology-formalism-and-whitepaper-plan.md`, and `docs/language-map.json` (audited by `python3 scripts/query_language_map.py audit-power` for declared metadata/budgets and containment keywords — not runtime host containment).
+- Measured Gate 1 systems report: `sculta-bench/results/gate1_doc_20_report.json` (`20/20` independent oracle pass, `5.42 ms` warm MCP p50 = `165.01×` faster than Chrome PDF+PNG `894.22 ms`, `595` MCP schema tokens — Stage 1.5.4 provisionally closed binary/fixtures).
+- Measured `sculta-doc bench` report: `sculta-bench/results/sculta_doc_bench.json` (`5.00 ms` warm p50, `6.99 ms` warm p95, `20/20` internal 0 errors / 0 warnings, `20/20` Poppler oracle pass).
+- Measured Gate 1 v1.0 live 3-provider agent panel (post-Nyquist-fix reparse): `sculta-bench/results/gate1_panel_summary.json` (`72` runs, `48/48` non-author blind verdicts, **`ITERATE`**: `23/24 = 95.83%` Sculta-Doc oracle pass / `0` timeouts / `13,593.6` tok/pass / `$0.7185`/pass vs. `17/24 = 70.83%` Chrome [`16` completed runs; timed-out runs left passing artifacts] / `27,996.8` tok/pass = `2.06×` / `$0.9659`/pass, `1.07×` completed-run mean tokens, and `3.74` vs. `4.39` Chrome blind visual score; `python-pptx` `6/24 = 25.0%` / `59,596.0` tok/pass = `4.38×`).
+- Measured Gate 1 v1.5.4 Flagship 27-run `smoke-3` canary: `sculta-bench/results/gate1_panel_v1_5_4_canary_summary.json` (`9/9 = 100.0%` oracle pass / `0` timeouts vs. `6/9 = 66.67%` Chrome and `2/9 = 22.22%` `python-pptx`, `9,594.0` vs. `24,315.5` tok/pass = `2.53×` fewer tokens/pass, `$0.5784` vs. `$1.0595`/pass, `4.24/5` vs. `4.44/5` blind visual, `ITERATE`; `18` Chrome/`python-pptx` runs reused from locked v1.5.1 flagship baselines).
+- Measured Gate 1 v1.5.4 Fast 27-run `smoke-3` canary: `sculta-bench/results/gate1_panel_v1_5_4_fast_canary_summary.json` (`9/9 = 100.0%` oracle pass / `0` timeouts vs. `8/9 = 88.89%` Chrome and `2/9 = 22.22%` `python-pptx`, `9,777.4` vs. `20,149.4` tok/pass = `2.06×` fewer tokens/pass, `$0.1866` vs. `$0.2739`/pass, `4.21/5` vs. `4.30/5` blind visual, `ITERATE`; `18` Chrome/`python-pptx` runs reused from locked `v1.5.2` fast baselines).
 - Published original `sculta` vs. headless Blender 5.3 (`bpy`) anchor metrics (`github.com/wrong-nebula/sculta`, cited in `docs/00-suite-charter.md`).
-- **Absences (do not invent):** Stage 1.5.1 27-run canary and full 72-run Stage 1.5 re-benchmark summaries are still running/pending; Stage 2 and Stage 3 tools have no code or benchmark measurements yet.
+- **Absences (do not invent):** Full 72-run Stage 1.5 `stratified-8` Gate 1 certification is deferred behind quota pre-flight (`sculta-bench/BATCHED_CERTIFICATION.md`); `docs/10-research-whitepaper.md` is planned and unauthored pending CP1–CP4 collaboration; Stage 2 and Stage 3 tools have no code or benchmark measurements yet.
 
 ## Product Principles
 
 1. **Real-world evidence before claims:** Lead with end-to-end agent reliability, cost, and quality, showing baseline identity, sample size, denominator, and honest Go/Iterate status on every chart and KPI.
-2. **Built vs. Notional clarity:** Give all 10 variants equal architectural visibility while marking every unbuilt, unvalidated concept unmistakably so readers never confuse briefs with shipped code.
+2. **Built vs. Notional clarity:** Give all 11 variants equal architectural visibility while marking every unbuilt, unvalidated concept unmistakably so readers never confuse briefs with shipped code.
 3. **Plain engineering prose:** Write for both Jane (trying the tool) and Ailish (studying the extension) with crisp, jargon-light sentences and honest explanations of how and why each design works.
 4. **Single-source living data:** Progress ledgers, commit SHAs, proof metadata, and benchmark figures regenerate via `make sync-site` from canonical JSON and Git metadata.
 

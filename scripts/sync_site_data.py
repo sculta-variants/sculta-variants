@@ -387,7 +387,7 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
         {
             "id": "stage-3",
             "label": "Stage 3",
-            "title": "Seven Expansion Concepts",
+            "title": "Eight Expansion Concepts",
             "modules": [
                 "sculta-eda",
                 "sculta-motion",
@@ -396,14 +396,15 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
                 "sculta-audio",
                 "sculta-stage",
                 "sculta-slice",
+                "sculta-web",
             ],
             "status": "Notional · Concept",
             "state": "planned",
             "maturity": "notional",
             "detail": (
-                "Design briefs only. None of these seven tools are prototyped, built, or benchmarked yet. "
+                "Design briefs only. None of these eight tools are prototyped, built, or benchmarked yet. "
                 "Each outlines how the same 4-command loop and automatic checks could extend to circuit boards, "
-                "video, charts, images, audio, 3D scene framing, and local data slices."
+                "video, scientific charts, images, audio, 3D scene framing, local data slices, and low-priority static sites."
             ),
         },
     ]
@@ -641,44 +642,46 @@ def _build_variants() -> list[dict[str, Any]]:
         {
             "id": "sculta-viz",
             "name": "Sculta-Viz",
-            "stage": "Stage 3",
+            "stage": "Stage 3C",
             "status": "Notional · Concept",
             "state": "planned",
             "maturity": "notional",
-            "role": "Verified data charts and clean statistical plots",
-            "replaces": "Trial-and-error Matplotlib scripts with clipped legends and colliding axis labels",
-            "tier": "Tier 1 · Wraps standard Vega-Lite JSON",
-            "language_stack": "Planned Vega-Lite JSON wrapper + Sculta-2D label and color checks",
+            "role": "Scientific charts, Tufte integrity lints, and interactive web widgets",
+            "replaces": "Trial-and-error Matplotlib scripts with clipped legends, deceptive axes, and colliding labels",
+            "tier": "Tier 1 + Tier 2 · Vega-Lite + scientific packs",
+            "language_stack": "Planned Vega-Lite wrapper + stat/field/multi/geo packs over sculta-scene2d",
             "summary": (
-                "Reuses Vega-Lite chart syntax that AI models already know well, "
-                "adding automatic checks for overlapping labels, colorblind readability, and misleading chart scales."
+                "Reuses pretrained Vega-Lite JSON for standard charts and adds four scientific packs "
+                "(stat, field, multi, geo) with Tufte scale/evidence lints, figure_contract sidecars, "
+                "and dual static + interactive web export."
             ),
             "how_it_works": (
-                "Instead of inventing a new charting language, Sculta-Viz would check standard Vega-Lite specs directly. "
-                "It could measure whether tick labels collide, verify colors stay distinct for colorblind readers, "
-                "and warn about clipped legends, missing units, or bar charts that do not start at zero."
+                "Rather than inventing a charting DSL from scratch, Sculta-Viz wraps Vega-Lite and layers "
+                "scientific modalities (raincloud, volcano, clustered heatmaps, small multiples, choropleths) "
+                "onto sculta-scene2d. It enforces zero-based bars, grayscale/CVD separation, and figure_contract "
+                "provenance, then emits the exact same SVG for print/decks and a tiny progressive-enhancement web widget."
             ),
             "use_cases": [
-                "Generate publication-ready benchmark charts straight from clean CSV or Parquet tables.",
-                "Test color palettes automatically so series remain readable under red-green colorblindness.",
-                "Share labeled callout positions so Sculta-Doc and Sculta-Motion can highlight peaks cleanly.",
+                "Plot distributions, volcano/Manhattan hits, clustered heatmaps with dendrograms, and aligned small multiples.",
+                "Enforce exact-zero baselines, lie-factor bounds, Unicode minus, tnum alignment, and CVD luminance survival.",
+                "Export static SVG/PDF/PNG plus a progressive-enhancement interactive HTML widget sharing the exact same SVG.",
+                "Attach figure_contract provenance (units, denominators, uncertainty, missing policy) to Sculta-Doc and Motion.",
             ],
             "example_snippet": (
                 '{\n'
-                '  "mark": "bar",\n'
-                '  "encoding": {\n'
-                '    "x": { "field": "tool" },\n'
-                '    "y": { "field": "ms" }\n'
-                '  }\n'
-                '}\n'
-                '// + annotate(peak(s), "Baseline")'
+                '  "pack": "stat",\n'
+                '  "mark": "dot_interval",\n'
+                '  "unit": "ms",\n'
+                '  "missing": "gap",\n'
+                '  "export": ["svg", "web_widget"]\n'
+                '}'
             ),
-            "killer_lints": ["Overlapping ticks & labels", "Clipped legends & margins", "Colorblind contrast checks", "Zero-baseline & unit warnings"],
-            "handoffs": "Planned to consume tables from sculta-slice and export SVG, PNG, and metadata to Sculta-Doc and Motion.",
-            "amputations": ["No bespoke illustrated infographics (owned by Sculta-2D)", "No live web dashboard server"],
-            "gate_threshold": "Under 2% clipped or overlapping labels across 25 messy real-world chart datasets.",
+            "killer_lints": ["Scale & zero-baseline integrity", "Evidence completeness", "Grayscale/CVD perceptual encoding", "Occlusion & label repulsion", "Data-ink hygiene (warning)"],
+            "handoffs": "Planned to consume slices from sculta-slice and export SVG, PDF, PNG, interactive chart bundles, and figure_contract sidecars.",
+            "amputations": ["No bespoke illustrated infographics (owned by Sculta-2D)", "No live BI dashboard server"],
+            "gate_threshold": "Dual-gate oracle (Gate A math parity; Gate B visual/CVD + Playwright interactive check) and <2% occlusion across 25 datasets.",
             "repo_url": f"{ORG_URL}/sculta-variants",
-            "doc_url": f"{doc_base}/03-stage3-portfolio-briefs.md#3-sculta-viz--linted-data-visualization--cartography-quick-stage-accelerator",
+            "doc_url": f"{doc_base}/03-stage3-portfolio-briefs.md#3-sculta-viz--scientific-visualization-tufte-lints--interactive-web-charts-stage-3c",
         },
         {
             "id": "sculta-img",
@@ -835,9 +838,94 @@ def _build_variants() -> list[dict[str, Any]]:
             "amputations": ["Local snapshot files only: no live databases or web scraping"],
             "gate_threshold": "Optional helper verified end-to-end feeding Sculta-Viz charts and Sculta-Doc tables.",
             "repo_url": f"{ORG_URL}/sculta-variants",
-            "doc_url": f"{doc_base}/03-stage3-portfolio-briefs.md#appendix-optional-closed-snapshot-data-slicer-sculta-slice-connector",
+            "doc_url": f"{doc_base}/03-stage3-portfolio-briefs.md#appendix-a-optional-closed-snapshot-data-slicer-sculta-slice-connector",
+        },
+        {
+            "id": "sculta-web",
+            "name": "Sculta-Web",
+            "stage": "Stage 3E (Appendix)",
+            "status": "Notional · Low Priority",
+            "state": "planned",
+            "maturity": "notional",
+            "role": "Closed-world static sites with multi-viewport layout and token verification",
+            "replaces": "Unchecked static HTML/CSS edits and slow browser-only layout verification loops",
+            "tier": "Tier 1.5 → Tier 2 · HTML/CSS + policy",
+            "language_stack": "Planned pure-Rust blitz-dom/stylo + taffy + parley wrapper; optional compile-away <sc-*>",
+            "summary": (
+                "Low-priority Stage 3E appendix parked behind Stage 3D. Wraps an off-the-shelf Rust HTML/CSS "
+                "layout subset with a policy manifest to verify multi-viewport layout, accessibility, design tokens, "
+                "broken refs, and two-plane contrast before serving zero-build static bundles."
+            ),
+            "how_it_works": (
+                "Models already write strong HTML/CSS, so Step 1 (Tier 1.5) adds zero new authoring syntax — just "
+                "a compact sculta-web.json / DESIGN.md policy manifest declaring breakpoints, planes, and finite UI states. "
+                "Step 2 (optional Tier 2 <sc-*> compile-away elements) unlocks only if Step 1 reveals recurring ARIA or token drift."
+            ),
+            "use_cases": [
+                "Verify responsive breakpoints (1440 / 960 / 390 px) and horizontal overflow in milliseconds without launching Chrome.",
+                "Catch off-palette colors, broken #fragment anchors, missing assets/fonts, and bundle weight bloat deterministically.",
+                "Audit stateful two-plane contrast, focus rings, ARIA wiring, and table equivalents for charts (dogfooding site/).",
+            ],
+            "example_snippet": (
+                '{\n'
+                '  "viewports": [1440, 960, 390],\n'
+                '  "planes": ["blueprint", "vellum"],\n'
+                '  "policy": "DESIGN.md",\n'
+                '  "oracle": "playwright+axe"\n'
+                '}'
+            ),
+            "killer_lints": ["A11Y violations", "Design token drift", "Broken refs & anchors", "Bundle weight budgets", "Two-plane contrast"],
+            "handoffs": "Planned to consume SVG/meta from Sculta-2D/Viz/Img/Doc and emit multi-file static web bundles with SHA-256 manifests.",
+            "amputations": ["No open-world SPAs, arbitrary JS, or live auth/APIs", "No custom CSS layout engine", "No legacy HTML/CSS round-tripping"],
+            "gate_threshold": "Parked behind Stage 3D. Step 1: >=20× faster proofs vs Playwright + axe-core parity; Step 2 gated on Step 1 evidence.",
+            "repo_url": f"{ORG_URL}/sculta-variants",
+            "doc_url": f"{doc_base}/03-stage3-portfolio-briefs.md#appendix-b-optional-low-priority-sculta-web-stage-3e--closed-world-static-sites",
         },
     ]
+
+
+def _build_language_map() -> dict[str, Any]:
+    path = ROOT / "docs" / "language-map.json"
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    languages = raw.get("languages", [])
+    langs_by_id = {entry["id"]: entry for entry in languages}
+    lowerings_raw = raw.get("lowerings", [])
+    narrow_waists = raw.get("narrow_waists", [])
+    boundaries = raw.get("ecosystem_boundaries", [])
+
+    enriched_lowerings: list[dict[str, Any]] = []
+    sculta_count = 0
+    baseline_count = 0
+    for lw in lowerings_raw:
+        if lw.get("status") == "baseline":
+            baseline_count += 1
+        else:
+            sculta_count += 1
+        src = langs_by_id.get(lw.get("from", ""), {})
+        target_names = [langs_by_id.get(tid, {}).get("name", tid) for tid in lw.get("to", [])]
+        enriched = dict(lw)
+        enriched["from_name"] = src.get("name", lw.get("from", ""))
+        enriched["from_syntax"] = src.get("syntax_class", "")
+        enriched["from_semantics"] = src.get("semantics_class", "")
+        enriched["from_exposure"] = src.get("pretraining_exposure", "")
+        enriched["from_containment"] = list(src.get("containment", []))
+        enriched["target_names"] = target_names
+        enriched_lowerings.append(enriched)
+
+    return {
+        "schema_version": raw.get("schema_version", "1.0"),
+        "source_url": f"{ORG_URL}/sculta-variants/blob/main/docs/language-map.json",
+        "summary": {
+            "languages_total": len(languages),
+            "sculta_lowerings": sculta_count,
+            "baseline_lowerings": baseline_count,
+            "narrow_waists_count": len(narrow_waists),
+            "boundaries_count": len(boundaries),
+        },
+        "lowerings": enriched_lowerings,
+        "narrow_waists": narrow_waists,
+        "ecosystem_boundaries": boundaries,
+    }
 
 
 def _build_protocol() -> dict[str, Any]:
@@ -863,9 +951,16 @@ def _build_protocol() -> dict[str, Any]:
             {"code": "3", "meaning": "Layout or quality check failed", "effect": "Undone (strict mode)"},
         ],
         "tiers": [
-            {"tier": "Tier 1", "strategy": "Wrap an existing format agents know", "examples": "Sculta-Viz (Vega-Lite), sculta-slice (SQL)"},
-            {"tier": "Tier 2", "strategy": "Existing format + simple helpers", "examples": "Sculta-Doc (Typst), Sculta-Stage (JSON manifest)"},
-            {"tier": "Tier 3", "strategy": "Short custom step-by-step syntax", "examples": "Sculta-2D, EDA, Motion, Img, Audio"},
+            {"tier": "Tier 1", "strategy": "Wrap pretrained declarative DSL (zero new syntax)", "examples": "Sculta-Viz (Vega-Lite), sculta-slice (SQL)"},
+            {"tier": "Tier 1.5", "strategy": "Pretrained syntax + policy manifest & finite states", "examples": "Sculta-Web Step 1 (HTML/CSS + DESIGN.md)"},
+            {"tier": "Tier 2", "strategy": "Pretrained host or manifest + semantic stdlib/packs", "examples": "Sculta-Doc (Typst), Sculta-Stage, Sculta-Viz packs, Sculta-Web Step 2"},
+            {"tier": "Tier 3", "strategy": "Sub-Turing custom Sculta-Pipe DSL (unambiguous CFG)", "examples": "Sculta-2D, EDA, Motion, Img, Audio, upstream 3D sculta"},
+        ],
+        "quality_layers": [
+            {"layer": "Layer 1", "role": "Hard structural invariants", "enforcement": "error · exit 3 · CoW rollback", "examples": "OVERFLOW, COLLISION, WCAG CONTRAST, ERC/DRC, SCALE_INTEGRITY"},
+            {"layer": "Layer 2", "role": "Declared policy & soft hygiene", "enforcement": "error if declared; warning only otherwise", "examples": "PAGE_COUNT_MISMATCH, DESIGN_TOKEN_DRIFT, ALIGNMENT jitter, DATA_INK_HYGIENE"},
+            {"layer": "Layer 3", "role": "Encoded aesthetic floor", "enforcement": "Baked into defaults (zero rollback churn)", "examples": "Themes, fonts, high-craft stdlib, solver weights, inspect recipes"},
+            {"layer": "Layer 4", "role": "Holistic visual & communication quality", "enforcement": "Out-of-loop blind rubric + inline PNG proof (Goodhart guardrail -> Layer 3)", "examples": "Non-author cross-provider review, delivery-size proof inspection"},
         ],
     }
 
@@ -892,6 +987,15 @@ def main() -> int:
         "specimens": _build_specimens(),
         "stages": _build_stages(benchmarks),
         "protocol": _build_protocol(),
+        "language_map": _build_language_map(),
+        "whitepaper": {
+            "status": "planned",
+            "title": "Methodology Plan & White Paper Spec",
+            "planned_doc": "docs/10-research-whitepaper.md",
+            "plan_url": f"{ORG_URL}/sculta-variants/blob/main/docs/09-methodology-formalism-and-whitepaper-plan.md",
+            "language_map_url": f"{ORG_URL}/sculta-variants/blob/main/docs/language-map.json",
+            "note": "Co-authored research white paper is queued across checkpoints CP1–CP4; read the committed plan and machine-audited lowering map now.",
+        },
         "benchmarks": benchmarks,
         "variants": _build_variants(),
     }
