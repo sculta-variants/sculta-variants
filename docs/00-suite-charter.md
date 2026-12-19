@@ -83,7 +83,7 @@ Every binary ships as `<tool>-cli` (e.g., `sculta-doc`, `sculta-2d`) with identi
 
 - `<tool> eval <file|-> [--no-strict] [--out <path>...] [--json]`
 - `<tool> inspect <file|-> [--lint] [--target <id>] [--topic <name>] [--json]`
-- `<tool> export <file|-> --out <path>... [--emit-meta]`
+- `<tool> export <file|-> --out <path>... [--no-meta]` *(CLI emits `.sculta-meta.json` by default and `--no-meta` suppresses it; MCP `export` uses `emit_meta: bool`, default `true`)*
 - `<tool> mcp [--stdio]`
 - `<tool> bench <suite.json> [--out <report.json>]`
 
@@ -293,3 +293,4 @@ Rather than building a large unproven platform upfront, work proceeds in **three
 3. **Stage 3 — Compounding Verticals & Pipeline Stages (Month 5+): `Sculta-EDA`, `Sculta-Motion`, `Sculta-Viz`, `Sculta-Img`, `Sculta-Audio`, `Sculta-Stage`**
    - Built atop `sculta-core` and `Sculta-2D`'s spatial primitives to complete the **Hardware Loop**, the **Research/Explainer Publishing Loop**, and the **3D Staging & Atlas Loop**.
    - See [docs/08-viz-tufte-and-web-plan.md](./08-viz-tufte-and-web-plan.md) for the optional **Stage 1.6** Tufte polish in `Sculta-Doc`/`site/`, expanded **Stage 3C `Sculta-Viz`** scientific modality packs and progressive-enhancement interactive web export, and low-priority **Stage 3E `Sculta-Web`** (optional appendix, validated via a 2-step Tier 1.5 → Tier 2 anti-DSL-tax ladder).
+   - See [docs/11-wasm-browser-target-plan.md](./11-wasm-browser-target-plan.md) for the parked `wasm32-unknown-unknown` browser target seams (`AssetStore`, `Clock`, `native`/`cli` split, injected fonts) to triage at Stage 2 kickoff.

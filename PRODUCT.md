@@ -19,7 +19,7 @@ Zero-build static HTML/CSS/JS + structured JSON data file (`site/data/status.jso
 ### 3-Persona Documentation Split
 
 - **Jane** → `README.md` + `site/` (`sculta-variants.github.io`, including `Sheet 04B` Lowering Map)
-- **Ailish** → tight Charter (`docs/00-suite-charter.md`) + `docs/language-map.json` + stage briefs (`docs/01`–`03`, `06`–`08`) + benchmarks (`docs/04`–`05`)
+- **Ailish** → tight Charter (`docs/00-suite-charter.md`) + `docs/language-map.json` + stage briefs (`docs/01`–`03`, `06`–`08`, `11`–`12`) + benchmarks (`docs/04`–`05`)
 - **AI / Systems Researcher** → `docs/10-research-whitepaper.md` (*Transactional DSL Interfaces for Closed-World Agent Synthesis*, cross-provider audited working draft; originally planned in `docs/09-methodology-formalism-and-whitepaper-plan.md`)
 
 ## Product Purpose
@@ -56,7 +56,7 @@ A suite of pure-Rust, closed-world headless artifact synthesis tools sharing one
 
 ## Evidence on Hand
 
-- Canonical architecture, portfolio briefs, and plans: `docs/00-suite-charter.md`, `docs/01-sculta-doc-brief.md`, `docs/02-sculta-2d-brief.md`, `docs/03-stage3-portfolio-briefs.md`, `docs/04-benchmark-methodology.md`, `docs/05-gate1-benchmark-report.md`, `docs/06-sculta-doc-field-test-plan.md`, `docs/07-sculta-doc-correctness-review.md`, `docs/08-viz-tufte-and-web-plan.md`, `docs/09-methodology-formalism-and-whitepaper-plan.md`, `docs/10-research-whitepaper.md`, and `docs/language-map.json` (audited by `python3 scripts/query_language_map.py audit-power` for declared metadata/budgets and containment keywords — not runtime host containment).
+- Canonical architecture, portfolio briefs, and plans: `docs/00-suite-charter.md`, `docs/01-sculta-doc-brief.md`, `docs/02-sculta-2d-brief.md`, `docs/03-stage3-portfolio-briefs.md`, `docs/04-benchmark-methodology.md`, `docs/05-gate1-benchmark-report.md`, `docs/06-sculta-doc-field-test-plan.md`, `docs/07-sculta-doc-correctness-review.md`, `docs/08-viz-tufte-and-web-plan.md`, `docs/09-methodology-formalism-and-whitepaper-plan.md`, `docs/10-research-whitepaper.md`, `docs/11-wasm-browser-target-plan.md`, `docs/12-sculta-eda-architecture-notes.md`, and `docs/language-map.json` (audited by `python3 scripts/query_language_map.py audit-power` for declared metadata/budgets and containment keywords — not runtime host containment).
 - Measured Gate 1 systems report: `sculta-bench/results/gate1_doc_20_report.json` (`20/20` independent oracle pass, `5.42 ms` warm MCP p50 = `165.01×` faster than Chrome PDF+PNG `894.22 ms`, `595` MCP schema tokens — Stage 1.5.4 provisionally closed binary/fixtures).
 - Measured `sculta-doc bench` report: `sculta-bench/results/sculta_doc_bench.json` (`5.00 ms` warm p50, `6.99 ms` warm p95, `20/20` internal 0 errors / 0 warnings, `20/20` Poppler oracle pass).
 - Measured Gate 1 v1.0 live 3-provider agent panel (post-Nyquist-fix reparse): `sculta-bench/results/gate1_panel_summary.json` (`72` runs, `48/48` non-author blind verdicts, **`ITERATE`**: `23/24 = 95.83%` Sculta-Doc oracle pass / `0` timeouts / `13,593.6` tok/pass / `$0.7185`/pass vs. `17/24 = 70.83%` Chrome [`16` completed runs; timed-out runs left passing artifacts] / `27,996.8` tok/pass = `2.06×` / `$0.9659`/pass, `1.07×` completed-run mean tokens, and `3.74` vs. `4.39` Chrome blind visual score; `python-pptx` `6/24 = 25.0%` / `59,596.0` tok/pass = `4.38×`).
@@ -69,7 +69,7 @@ A suite of pure-Rust, closed-world headless artifact synthesis tools sharing one
 
 1. **Real-world evidence before claims:** Lead with end-to-end agent reliability, cost, and quality, showing baseline identity, sample size, denominator, and honest Go/Iterate status on every chart and KPI.
 2. **Built vs. Notional clarity:** Give all 11 variants equal architectural visibility while marking every unbuilt, unvalidated concept unmistakably so readers never confuse briefs with shipped code.
-3. **Plain engineering prose:** Write for both Jane (trying the tool) and Ailish (studying the extension) with crisp, jargon-light sentences and honest explanations of how and why each design works.
+3. **Plain engineering prose:** Write for Jane (trying the tool), Ailish (studying the extension), and AI / systems researchers (evaluating formal methodology and evidence) with crisp, jargon-light sentences and honest explanations of how and why each design works.
 4. **Single-source living data:** Progress ledgers, commit SHAs, proof metadata, and benchmark figures regenerate via `make sync-site` from canonical JSON and Git metadata.
 
 ## Accessibility & Inclusion

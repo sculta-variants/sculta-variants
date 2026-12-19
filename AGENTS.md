@@ -28,10 +28,15 @@ Read the charter and target brief before modifying code or adding scope:
 4. [docs/02-sculta-2d-brief.md](./docs/02-sculta-2d-brief.md) — Stage 2 (`Sculta-2D`: constraint solver, orthogonal router, auto-labeler, 5 domain packs)
 5. [docs/03-stage3-portfolio-briefs.md](./docs/03-stage3-portfolio-briefs.md) — Stage 3 (`Sculta-EDA`, `Sculta-Motion`, `Sculta-Viz`, `Sculta-Img`, `Sculta-Audio`, `Sculta-Stage`, `sculta-slice`, low-priority `Sculta-Web`)
 6. [docs/04-benchmark-methodology.md](./docs/04-benchmark-methodology.md) — Independent oracle verification and Go/Iterate/Kill thresholds
-7. [docs/08-viz-tufte-and-web-plan.md](./docs/08-viz-tufte-and-web-plan.md) — Optional Stage 1.6 Tufte polish, suite-wide Tufte lints/`figure_contract`, expanded Stage 3C `Sculta-Viz`, and low-priority Stage 3E `Sculta-Web` turnover plan
-8. [docs/09-methodology-formalism-and-whitepaper-plan.md](./docs/09-methodology-formalism-and-whitepaper-plan.md) — Turnover plan for queryable compiler-tower lowering map, formal language budgets, four-layer quality separation, site integration (`Sheet 04B`), and research white paper ([docs/10-research-whitepaper.md](./docs/10-research-whitepaper.md))
-9. [docs/language-map.json](./docs/language-map.json) — Machine-audited queryable compiler-tower lowering map (`scripts/query_language_map.py`, audited by `make check` / `check-map`)
-10. [docs/10-research-whitepaper.md](./docs/10-research-whitepaper.md) — Research white paper (*Transactional DSL Interfaces for Closed-World Agent Synthesis*): four-verb paradigm extending `wrong-nebula/sculta`, Sub-Turing budgets, four-layer quality separation, Stage 1 empirical evidence, and pre-registered Stage 2–3 hypotheses
+7. [docs/05-gate1-benchmark-report.md](./docs/05-gate1-benchmark-report.md) — Empirical Gate 1 systems/oracle report, v1.0 72-run baseline, and Stage 1.5.4 closeout addendum
+8. [docs/06-sculta-doc-field-test-plan.md](./docs/06-sculta-doc-field-test-plan.md) — Stage 1 field-test plan and remediation cases
+9. [docs/07-sculta-doc-correctness-review.md](./docs/07-sculta-doc-correctness-review.md) — Historical v0.1.0 correctness review and delivery contracts (fixed in `sculta-doc/tests/strict_delivery.rs`)
+10. [docs/08-viz-tufte-and-web-plan.md](./docs/08-viz-tufte-and-web-plan.md) — Optional Stage 1.6 Tufte polish, suite-wide Tufte lints/`figure_contract`, expanded Stage 3C `Sculta-Viz`, and low-priority Stage 3E `Sculta-Web` turnover plan
+11. [docs/09-methodology-formalism-and-whitepaper-plan.md](./docs/09-methodology-formalism-and-whitepaper-plan.md) — Turnover plan for queryable compiler-tower lowering map, formal language budgets, four-layer quality separation, site integration (`Sheet 04B`), and research white paper ([docs/10-research-whitepaper.md](./docs/10-research-whitepaper.md))
+12. [docs/language-map.json](./docs/language-map.json) — Machine-audited queryable compiler-tower lowering map (`scripts/query_language_map.py`, audited by `make check` / `check-map`)
+13. [docs/10-research-whitepaper.md](./docs/10-research-whitepaper.md) — Research white paper (*Transactional DSL Interfaces for Closed-World Agent Synthesis*): four-verb paradigm extending `wrong-nebula/sculta`, Sub-Turing budgets, four-layer quality separation, Stage 1 empirical evidence, and pre-registered Stage 2–3 hypotheses
+14. [docs/11-wasm-browser-target-plan.md](./docs/11-wasm-browser-target-plan.md) — Parked `wasm32-unknown-unknown` browser target seams (`AssetStore`, `Clock`, `native`/`cli` split, injected fonts) to triage at Stage 2 kickoff
+15. [docs/12-sculta-eda-architecture-notes.md](./docs/12-sculta-eda-architecture-notes.md) — Locked Stage 3A `Sculta-EDA` four-stage compiler architecture and physics-proxy lint design note
 
 ## Non-Negotiable Suite Invariants
 

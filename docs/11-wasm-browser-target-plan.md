@@ -1,6 +1,6 @@
 # Browser WASM Target Plan (`Sculta-Doc`, `Sculta-2D`, `Sculta-EDA`, `Sculta-Viz`)
 
-**Status:** Draft / Parked Plan *(standalone doc — `README.md`, `AGENTS.md`, and `docs/00`–`09` intentionally untouched while concurrent doc work settles; `docs/10-research-whitepaper.md` remains reserved by [./09-methodology-formalism-and-whitepaper-plan.md](./09-methodology-formalism-and-whitepaper-plan.md))*  
+**Status:** Draft / Parked Plan *(indexed across `README.md`, `AGENTS.md`, and `docs/00-suite-charter.md`; seams to be triaged at Stage 2 kickoff)*  
 **Purpose:** Record shared `wasm32-unknown-unknown` architectural seams and per-variant design notes for **`Sculta-Doc`**, **`Sculta-2D`**, **`Sculta-EDA`**, and **`Sculta-Viz`** so future Stage 2–3 work preserves browser compatibility without retrofitting OS coupling later.
 
 ---

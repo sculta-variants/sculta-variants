@@ -49,20 +49,20 @@ LLMs already write clean Typst out of the box. Inventing a new document markup l
 ```
 
 **Core `@sculta/doc:0.1.0` Primitives:**
-- **Page / Format & Version Lock:** `doc-setup(format: "deck-16x9" | "deck-4x3" | "letter" | "a4" | "poster-a1", theme: "slate-light" | "slate-dark", min_font:, safe_margin:, font: auto, version:, status: "draft" | "final", date:)`
-- **Semantic Containers (tagged for linter attribution):** `slide`, `section-page`, `cols`, `grid`, `stack`, `card`, `metric`, `callout`, `comparison`, `table-clean`, `figure-ref`
+- **Page / Format & Version Lock:** `doc-setup(format: "deck-16x9" | "deck-4x3" | "letter" | "a4" | "poster-a1", theme: "slate-light" | "slate-dark" | "editorial-light" | "midnight-dark", min_font:, safe_margin:, font: auto, version:, status: "draft" | "final", date:)`
+- **Semantic Containers & Primitives (17 exported functions including `doc-setup`; tagged for linter attribution):** `cover-slide`, `slide`, `section-page`, `doc-header`, `cols`, `grid`, `stack`, `card`, `metric`, `badge`, `callout`, `bar-chart`, `timeline`, `comparison`, `table-clean`, `figure-ref`
 - **Cross-Tool Asset & Sidecar Bridge (Option A):** `figure-ref(path, caption:, fit:, width:, id:)` consumes pre-exported `.svg`/`.png` artifacts (and workspace `.typ` includes via opt-in `--root <DIR>` / `SCULTA_DOC_ROOT` root-jail), and automatically reads `<path>.sculta-meta.json` to verify bounds/aspect ratio, `bounds.intrinsic_px` effective DPI, internal palette contrast, and light/dark theme coherence against the document's theme.
 
 ---
 
-## 3. 4-Tool MCP Interface Spec (`<= 950` Total Schema Tokens; `591` Measured)
+## 3. 4-Tool MCP Interface Spec (`<= 950` Total Schema Tokens; `595` Measured at Stage 1.5.4; `591` at v1.0)
 
-Conforms strictly to [docs/00-suite-charter.md](./00-suite-charter.md). Run `sculta-doc mcp --root <DIR>` (or set `SCULTA_DOC_ROOT`) to mount a root-jailed directory for local `.typ` includes, `#figure-ref` assets, and `sculta-doc.lock.json`:
+Conforms strictly to [docs/00-suite-charter.md](./00-suite-charter.md). Run `sculta-doc mcp --root <DIR>` (or set `SCULTA_DOC_ROOT`) to mount a root-jailed directory for local `.typ` includes, `#figure-ref` assets, and `<doc>.sculta-lock.json`:
 
 | Tool | Inputs | Behavior |
 | :--- | :--- | :--- |
 | `eval` | `code`, `strict=true`, `lint=true`, `out[]`, `pages` (e.g. `"1,3-4"` or `"grid"`), `size=1200`, `date` | Compiles Typst in memory (resolving pinned lockfile/source dates cleanly), runs the Frame-tree + reproducibility linter, auto-rolls back CoW snapshot on exit code `1` or `3`. If `out` includes `.png`, returns inline PNG (single page or multi-slide contact-sheet `grid`). |
-| `inspect` | `lint=true`, `page` (optional int), `target` (optional element tag), `topic` (`"primitives" \| "themes" \| "layouts" \| "lints" \| "sidecars" \| "versioning"`) | Returns page count, per-page whitespace ratio, container utilization %, font inventory + bundled families, accessed local assets, `.sculta-meta.json` asset sidecar summaries, `document_version`, full lint diagnostics, or concise stdlib docs for `topic`. |
+| `inspect` | `lint=true`, `page` (optional int), `target` (optional element tag), `topic` (`"recipes" \| "primitives" \| "themes" \| "layouts" \| "lints" \| "sidecars" \| "versioning"`) | Returns page count, per-page whitespace ratio, container utilization %, font inventory + bundled families, accessed local assets, `.sculta-meta.json` asset sidecar summaries, `document_version`, full lint diagnostics, or concise stdlib docs for `topic`. |
 | `tx` | `action` (`checkpoint \| rollback \| undo \| reset \| finalize`), `tag`, `date` | Instant CoW snapshot stack over active Typst source, OR `finalize` locks clean `status: "final"` source + accessed asset hashes + pinned date into `.sculta-lock.json`. |
 | `export` | `path` / `paths[]`, `pages`, `size`, `emit_meta=true` | Exports deterministic `.pdf` (`ident` + `creator` + UTC `timestamp` pinned), `.svg` (per-page template `slide_{n}.svg`), or `.png` (per-page or 2x2 / 3-up `grid` contact sheet) + `<out>.sculta-meta.json` (`document_version` included). |
 
@@ -112,10 +112,10 @@ Instead of rendering pixels and running OCR/heuristics, `Sculta-Doc` traverses T
 | **Week 1** | `sculta-core` workspace + Typst host | `sculta-mcp`, `sculta-tx`, `sculta-lint`, `sculta-proof`, `sculta-meta`; minimal `sculta-doc` compiling Typst to PDF/PNG with CoW `tx` and CLI exit codes `0/1/2/3`. |
 | **Week 2** | Frame-tree walker + `@sculta/doc:0.1.0` | Semantic tag extraction, `OVERFLOW`, `COLLISION`, `CONTRAST`, `TYPOGRAPHY`, `ALIGNMENT`, and `ASSET_INTEGRITY` checks + silent-when-clean JSON envelope. |
 | **Week 3** | Reproducibility, sidecars, contrast & polish | Bundled OFL fonts, MCP `--root` / `SCULTA_DOC_ROOT`, Option A `#figure-ref` `.sculta-meta.json` validation, lazy 10th-percentile complex-background contrast, Option 1 `.sculta-lock.json` versioned date lock (`finalize`), 3-col multi-slide `grid` PNG, legacy `SKILL.md`, `591`-token MCP audit. |
-| **Week 4** | Gate 1 benchmark suite & report | Executed 20-task systems suite (`214.53x` faster than Chrome PDF+PNG, `3.32x`/`10.29x` fewer source tokens, `20/20` oracle pass) plus 72-run live 3-provider `stratified-8` panel (`48/48` blind verdicts): `Sculta-Doc` hit `23/24` (`95.83%`) oracle pass, `0/24` timeouts, and `2.33x`/`4.38x` fewer tokens/passing artifact vs Chrome (`62.5%`, `8` tout) & `python-pptx` (`25.0%`, `12` tout), but returned **`ITERATE`** on raw completed-run tokens (`1.07x`/`1.05x`) and blind aesthetics (`3.74` vs Chrome `4.39`, `python-pptx` `3.14`); see [docs/05-gate1-benchmark-report.md](./05-gate1-benchmark-report.md). |
+| **Week 4** | Gate 1 benchmark suite & report | Executed 20-task systems suite (`214.53x` faster than Chrome PDF+PNG, `3.32x`/`10.29x` fewer source tokens, `20/20` oracle pass) plus 72-run live 3-provider `stratified-8` panel (`48/48` blind verdicts): `Sculta-Doc` hit `23/24` (`95.83%`) oracle pass, `0/24` timeouts, and `2.33x`/`4.38x` fewer tokens/passing artifact vs Chrome (`62.5%`, `8` tout) & `python-pptx` (`25.0%`, `12` tout) *(post-Nyquist-fix reparse in `gate1_panel_summary.json` updates Chrome v1.0 to `17/24 = 70.83%`, `27,996.8` tok/pass = `2.06x`)*, but returned **`ITERATE`** on raw completed-run tokens (`1.07x`/`1.05x`) and blind aesthetics (`3.74` vs Chrome `4.39`, `python-pptx` `3.14`); see [docs/05-gate1-benchmark-report.md](./05-gate1-benchmark-report.md). |
 | **Stage 1.5.4** | Provisional closeout (`sculta-doc @ f366883`) | `20/20` Poppler oracle, `5.42 ms` warm p50 (`165.01×` vs Chrome PDF+PNG `894.22 ms`), `595` MCP schema tokens; `9/9` (`100%`, `0` timeouts) on both Flagship (`9,594.0` tok/pass = `2.53×` vs Chrome, `4.24/5` blind visual) and Fast (`9,777.4` tok/pass = `2.06×`, `$0.1866`/pass, `4.21/5`) `smoke-3` canaries. Deferred full 72-run `stratified-8` certification runbook: [`../sculta-bench/BATCHED_CERTIFICATION.md`](../sculta-bench/BATCHED_CERTIFICATION.md). |
 
-**Gate 1 Funding Threshold (Must Pass to Unlock Stage 2):**
+**Gate 1 Funding Threshold *(Provisionally Closed at Stage 1.5.4 — Stage 2 Unlocked; deferred full 72-run `stratified-8` certification runs via [`../sculta-bench/BATCHED_CERTIFICATION.md`](../sculta-bench/BATCHED_CERTIFICATION.md))*:**
 - `>= 50x` speedup on compile+lint+proof vs. headless Chrome HTML→PDF.
 - `>= 2.0x` reduction in LLM completion tokens vs. both baselines.
 - `>= 95%` independent structural pass rate (zero overflow/collision/contrast failures) across the 20-task suite.

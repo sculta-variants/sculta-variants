@@ -506,10 +506,16 @@ def _build_variants() -> list[dict[str, Any]]:
             ),
             "killer_lints": ["Page & slide spillover", "Text/line overlaps", "Readable contrast (light & dark)", "Font floors & literal \\$ typos", "Alignment jitter", "Image sharpness & missing files", "Version lock drift"],
             "handoffs": "Imports charts and diagrams with their .sculta-meta.json files; exports PDF, SVG, PNG, and matching sidecars.",
-            "amputations": ["No lossless .pptx, .docx, or InDesign import/export", "No internet package downloads", "No slide animations (planned for Sculta-Motion)"],
+            "amputations": ["No lossless .pptx, .docx, or InDesign import/export (use sculta-doc-migrate skill to re-author legacy decks)", "No internet package downloads", "No slide animations (planned for Sculta-Motion)"],
             "gate_threshold": "At least 50× faster than Chrome PDF+PNG, half the tokens, 95%+ independent PDF pass, and blind visual quality matching Chrome.",
             "repo_url": f"{ORG_URL}/sculta-doc",
             "doc_url": f"{doc_base}/01-sculta-doc-brief.md",
+            "extra_links": [
+                {
+                    "label": "Legacy Migration Skill",
+                    "url": f"{ORG_URL}/sculta-doc/blob/main/skills/sculta-doc-migrate/SKILL.md",
+                }
+            ],
         },
         {
             "id": "sculta-2d",
@@ -528,9 +534,9 @@ def _build_variants() -> list[dict[str, Any]]:
             ),
             "how_it_works": (
                 "Models struggle with exact 2D coordinates because they cannot see text widths while writing code. "
-                "We expect to measure every label first, solve relative placement rules with simple math, route connectors "
+                "the tool could measure every label first, solve relative placement rules with simple math, route connectors "
                 "around boxes, and flag crowding or dead-end paths automatically across five packs (diagrams, architecture, floor plans, 2D CAD, wireframes). "
-                "Queued until Stage 1.5 passes its release gate."
+                "Design complete and ready to start now that Stage 1.5 is provisionally closed."
             ),
             "use_cases": [
                 "Technical diagrams: state machines, memory layouts, optical paths, and block schematics with clean labels.",
@@ -567,20 +573,23 @@ def _build_variants() -> list[dict[str, Any]]:
             "role": "Headless circuit schematics and PCB layout generation",
             "replaces": "Hand-editing fragile KiCad coordinate files and clicking through PCB menus",
             "tier": "Tier 3 · Symbolic pin-to-net language",
-            "language_stack": "Planned reuse of sculta-core + Sculta-2D routing; verified by stock kicad-cli",
+            "language_stack": "Planned single-package 4-stage compiler: typed part catalog, Semantic Netlist IR, sculta-route (schematics only), pluggable Pathfinder/Specctra PCB routing, Board IR physics-proxy lints",
             "summary": (
-                "Lets an agent wire electronic parts by pin name and electrical rule "
-                "instead of tracking thousands of coordinates and IDs, then export native KiCad and factory board files."
+                "One package organized into four compiler stages over two internal IRs (Semantic Netlist IR and 2.5D Placed/Routed Board IR). "
+                "Lets an agent wire electronic parts by pin name, validate electrical rules and physics-proxy hazards, "
+                "and export deterministic-UUID KiCad and factory board files."
             ),
             "how_it_works": (
-                "Raw circuit files mix electrical intent with tedious pixel placement and generated IDs. "
-                "By letting agents state connections and rules directly (like 'place this capacitor within 3 mm of power'), "
-                "the tool could catch shorts, floating pins, and 5V-to-3.3V mismatches before handing the finished board to KiCad's own checker."
+                "Stage 1 resolves a closed-world typed part catalog into Semantic Netlist IR for ERC and projects readable schematics via sculta-route + sculta-scene2d. "
+                "Stage 2 runs 2.5D placement with bidirectional 3D keepouts exchanged with 3D sculta. "
+                "Stage 3 pairs physics-critical pre-routing with pluggable general routing (pure-Rust Pathfinder or Specctra DSN/SES) and 2.5D copper pours. "
+                "Stage 4 audits DRC and physics-proxy rules identically on internal or externally routed .kicad_pcb files paired with .sculta-meta.json."
             ),
             "use_cases": [
-                "Wire microcontrollers, USB-C ports, and power regulators with automatic voltage-level checks.",
-                "State capacitor distance limits and USB trace pairing rules in plain readable lines.",
-                "Export 3D board cutout sizes so 3D sculta can automatically cut matching holes in enclosures.",
+                "Wire microcontrollers, USB-C ports, and power regulators against a typed part catalog with automatic voltage-domain checks.",
+                "State decoupling, differential-pair, hot-loop, and Kelvin sense rules directly in the DSL.",
+                "Exchange bidirectional keepouts_3d and board_outline constraints with 3D sculta for matching enclosures.",
+                "Audit externally or manually routed .kicad_pcb boards via Stage 4 DRC and physics-proxy checks.",
             ],
             "example_snippet": (
                 'mcu.TX -> shift.A1\n'
@@ -591,12 +600,18 @@ def _build_variants() -> list[dict[str, Any]]:
                 ')\n'
                 'diff_pair(usb.DP, usb.DM, z0=90ohm)'
             ),
-            "killer_lints": ["Shorts & floating pins", "Voltage-domain mismatches", "Trace spacing & width limits", "Unconnected wires"],
-            "handoffs": "Planned to export native KiCad files, Gerber manufacturing outputs, and 3D keepout zones for 3D sculta.",
-            "amputations": ["No full circuit or radio-frequency simulation", "No proprietary Altium or OrCAD file import"],
-            "gate_threshold": "100% electrical and board-rule pass verified independently by kicad-cli across 15 test boards.",
+            "killer_lints": ["ERC shorts, floating pins & domains", "DRC clearance & unrouted nets", "Return-path splits & hot-loop area", "Decoupling impedance & diff-pair skew", "Crosstalk run, Kelvin & via ampacity"],
+            "handoffs": "Planned to export .kicad_sch, deterministic-UUID .kicad_pcb, Specctra .dsn/.ses, Gerber/Excellon, SPICE, and bidirectional keepouts_3d/board_outline with 3D sculta.",
+            "amputations": ["No full analog SPICE or RF EM field simulation", "No proprietary Altium or OrCAD import", "No fragile GUI-to-DSL decompilation (uses layout.lock.json instead)"],
+            "gate_threshold": "100% kicad-cli ERC/DRC pass, zero Layer 1 physics-proxy violations, and blind EE review across 15 reference boards.",
             "repo_url": f"{ORG_URL}/sculta-variants",
             "doc_url": f"{doc_base}/03-stage3-portfolio-briefs.md#1-sculta-eda--schematics--pcb-layouts-high-moat-vertical",
+            "extra_links": [
+                {
+                    "label": "EDA Architecture Notes",
+                    "url": f"{doc_base}/12-sculta-eda-architecture-notes.md",
+                }
+            ],
         },
         {
             "id": "sculta-motion",

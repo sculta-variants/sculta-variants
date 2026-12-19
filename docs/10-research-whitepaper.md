@@ -11,19 +11,19 @@
 
 ## Abstract
 
-Large language model (LLM) agents increasingly build structured artifacts—documents, diagrams, schematics, charts, and mechanical solids—through external tools exposed over APIs or the Model Context Protocol (MCP), an open protocol connecting language models to external tools. Current tool designs cluster at two poles: wide sets of atomic JSON or REST endpoints that bloat prompt context and force fragile turn-by-turn mutation, and unconstrained imperative scripts (such as *CodeAct* or *Code Mode*) that compress schemas yet leave layout math and structural verification to probabilistic token prediction.
+Large language model (LLM) agents increasingly build structured artifacts (documents, diagrams, schematics, charts, and mechanical solids) through external tools exposed over APIs or the Model Context Protocol (MCP), an open protocol connecting language models to external tools. Current tool designs cluster at two poles: wide sets of atomic JSON or REST endpoints that bloat prompt context and force fragile turn-by-turn mutation, and unconstrained imperative scripts (such as *CodeAct* or *Code Mode*) that compress schemas yet leave layout math and structural verification to probabilistic token prediction.
 
 Building directly on the open-source 3D modeling engine [`wrong-nebula/sculta`](https://github.com/wrong-nebula/sculta), this paper generalizes, formalizes, and evaluates a four-verb transactional domain-specific language (DSL) interface across closed-world artifact synthesis. We make four contributions: a language-insertion ladder with shared intermediate representations, an expressiveness budget pairing Sub-Turing custom DSLs with contained Turing-complete hosts, a four-layer quality architecture with an anti-Goodhart rule, and an independent-oracle evaluation methodology centered on `tokens_per_passing_artifact`.
 
-In our first non-3D instantiation (`Sculta-Doc` v1.5.4, wrapping Typst behind a `595`-token MCP surface), independent Poppler grading yields `20/20` oracle passes at `5.42 ms` warm median latency (`165.01×` faster than headless Chrome PDF plus PNG rasterization at `894.22 ms`). Across a `72`-run live panel spanning three frontier model families, `Sculta-Doc` (v1.0) achieved a `95.83%` independent pass rate with `0/24` timeouts, versus `70.83%` for HTML/CSS via Chrome (`2.06×` more tokens per passing artifact) and `25.00%` for imperative `python-pptx` scripting (`4.38×` more). On the three-task `smoke-3` subset, craft-floor improvements between v1.0 and v1.5.4 lifted flagship `Sculta-Doc` blind visual scores from `3.52/5` to `4.24/5` under two-judge flagship juries—bringing the gap relative to Chrome from `−0.66` (vs. v1.0 Chrome `4.18/5`) to `−0.20` (vs. locked v1.5.1 Chrome `4.44/5`, different Chrome artifact sets)—while leaving the formal gate verdict at `ITERATE`. Stage 2 diagrams and Stage 3 engineering and media tools remain pre-registered future work.
+In our first non-3D instantiation (`Sculta-Doc` v1.5.4, wrapping Typst behind a `595`-token MCP surface), independent Poppler grading yields `20/20` oracle passes at `5.42 ms` warm median latency (`165.01×` faster than headless Chrome PDF plus PNG rasterization at `894.22 ms`). Across a `72`-run live panel spanning three frontier model families, `Sculta-Doc` (v1.0) achieved a `95.83%` independent pass rate with `0/24` timeouts, versus `70.83%` for HTML/CSS via Chrome (`2.06×` more tokens per passing artifact) and `25.00%` for imperative `python-pptx` scripting (`4.38×` more). On the three-task `smoke-3` subset, craft-floor improvements from v1.0 to v1.5.4 lifted flagship `Sculta-Doc` blind visual scores from `3.52/5` to `4.24/5` under two-judge flagship juries. That narrowed the gap against Chrome from `−0.66` (vs. v1.0 Chrome `4.18/5`) to `−0.20` (vs. locked v1.5.1 Chrome `4.44/5`, evaluated over a different Chrome artifact set), while leaving the formal gate verdict at `ITERATE`. Stage 2 diagrams and Stage 3 engineering and media tools remain pre-registered future work.
 
 ---
 
 ## 1. Introduction
 
-When an AI agent generates a technical deck, schematic, or annotated figure, the interface between model and renderer governs reliability and cost as strongly as reasoning quality. Two interface styles dominate today. Wide collections of REST endpoints or MCP tool schemas expose dozens or hundreds of GUI-derived actions (`add_box`, `move_text`, `set_fill`), forcing agents to track mutable object handles across sequential round-trips while paying substantial upfront schema overhead. Executable-code interfaces—including `CodeAct` (Wang et al., 2024), Cloudflare's *Code Mode* (Varda & Pai, 2025), and Anthropic's *Code execution with MCP* (Jones & Kelly, 2025)—compress those schemas by letting models emit sandboxed Python or JavaScript programs. For *spatial and structural artifact synthesis*, however, imperative scripting still leaves coordinates, line wrapping, z-order, and state rollback to the model.
+When an AI agent generates a technical deck, schematic, or annotated figure, the interface between model and renderer governs reliability and cost as strongly as reasoning quality. Two interface styles dominate today. Wide collections of REST endpoints or MCP tool schemas expose dozens or hundreds of GUI-derived actions (`add_box`, `move_text`, `set_fill`), forcing agents to track mutable object handles across sequential round-trips while paying substantial upfront schema overhead. Executable-code interfaces, including `CodeAct` (Wang et al., 2024), Cloudflare's *Code Mode* (Varda & Pai, 2025), and Anthropic's *Code execution with MCP* (Jones & Kelly, 2025), compress those schemas by letting models emit sandboxed Python or JavaScript programs. For *spatial and structural artifact synthesis*, however, imperative scripting still leaves coordinates, line wrapping, z-order, and state rollback to the model.
 
-This paper develops a third option: **transactional DSL interfaces backed by a deterministic solver and a concrete intermediate representation (IR)**—an internal snapshot of the fully laid-out artifact after compilation and before final export. Rather than exposing fifty editing endpoints or an unconstrained scripting SDK, each tool exposes four fixed verbs (`eval`, `inspect`, `tx`, `export`) over a declarative, intent-level language. Candidate edits execute in memory on **copy-on-write (CoW)** state (cloning only modified data instead of mutating the last accepted revision), pass through fast mathematical checks on the concrete IR, and roll back automatically if a structural invariant fails.
+This paper develops a third option: **transactional DSL interfaces backed by a deterministic solver and a concrete intermediate representation (IR)**, meaning an internal snapshot of the laid-out artifact after compilation and before final export. Instead of exposing fifty editing endpoints or an unconstrained scripting SDK, each tool exposes four fixed verbs (`eval`, `inspect`, `tx`, `export`) over a declarative, intent-level language. Candidate edits execute in memory on **copy-on-write (CoW)** state (cloning only modified data without mutating the last accepted revision), pass through fast mathematical checks on the concrete IR, and roll back automatically if a structural invariant fails.
 
 ### 1.1 Lineage and Attribution: Borrowing From `wrong-nebula/sculta`
 
@@ -44,9 +44,9 @@ Generalizing `sculta`'s six mechanisms beyond 3D surfaces four problems addresse
 
 | Area | Inherited From `sculta` / Prior Art | Contribution of This Paper |
 | :--- | :--- | :--- |
-| **Interface paradigm** | Four-verb `<1k`-token MCP surface, semantic addressing, CoW rollback, inline proofs (`wrong-nebula/sculta`); schema compression (`CodeAct`, *Code Mode*) | Formulates transactional solved-IR DSLs as a distinct interface tier with cross-tool `.sculta-meta.json` sidecars and five shared **narrow-waist IRs**—small convergence formats decoupling many upstream front-ends from downstream back-ends ([`language-map.json`](./language-map.json)). |
+| **Interface paradigm** | Four-verb `<1k`-token MCP surface, semantic addressing, CoW rollback, inline proofs (`wrong-nebula/sculta`); schema compression (`CodeAct`, *Code Mode*) | Formulates transactional solved-IR DSLs as a distinct interface tier with cross-tool `.sculta-meta.json` sidecars and five shared **narrow-waist IRs** (small convergence formats decoupling many upstream front-ends from downstream back-ends; [`language-map.json`](./language-map.json)). |
 | **Language choice & expressiveness** | Custom pipe DSL for 3D CAD (`wrong-nebula/sculta`); Chomsky syntax and total programming theory | Separates *pretraining exposure* from *solver burden* via a four-tier insertion ladder (avoiding unnecessary "DSL tax"), caps custom DSLs at terminating Sub-Turing evaluation, and defines a three-control containment contract for wrapped Turing-complete hosts. |
-| **Quality & anti-gaming architecture** | Binary geometric checks (`wrong-nebula/sculta`); Goodhart's Law caution | Separates four quality layers—hard invariants, declared policy/warnings, encoded craft floor, and blind rubrics—keeping rubric taste out of rollback checks. |
+| **Quality & anti-gaming architecture** | Binary geometric checks (`wrong-nebula/sculta`); Goodhart's Law caution | Separates four quality layers (hard invariants, declared policy/warnings, encoded craft floor, and blind rubrics), keeping rubric taste out of rollback checks. |
 | **Evaluation methodology** | Comparative benchmarking against heavyweight stacks (`wrong-nebula/sculta`) | Defines a reusable protocol combining independent external oracles, `tokens_per_passing_artifact` (exposing timeout survivorship bias), flagship/fast panels, and pre-registered `GO / ITERATE / KILL_OR_PIVOT` gates—instantiated on `Sculta-Doc`. |
 
 The theoretical framing is implementation-agnostic. Our reference stack uses Rust for predictable latency and compact binaries, but nothing in Sections 1–8 depends on Rust; Appendix B documents the concrete runtime stack and data availability separately.
@@ -65,7 +65,7 @@ Deferred loading and retrieval-based selection shrink upfront prompt tokens, yet
 
 `CodeAct` (Wang et al., 2024) demonstrated across 17 models that Python actions outperform flat JSON tool calls through native composition, loops, local variables, and traceback-driven debugging. Cloudflare's *Code Mode* (Varda & Pai, 2025) and Anthropic's *Code execution with MCP* (Jones & Kelly, 2025) apply that idea directly to MCP overhead; Anthropic reports multi-server workflows shrinking from roughly `150,000` tokens under direct tool calling to about `2,000` tokens by exposing servers as sandboxed code APIs and keeping intermediate payloads in runtime memory.
 
-We share the schema-compression goal of code execution while changing the **target language**. Running unconstrained Python or JavaScript against an imperative artifact library solves API routing, not spatial layout, text wrapping, or rollback. As Section 6.4 shows, imperative `python-pptx` scripting—effectively a `CodeAct`-style interface over PowerPoint's object model—timed out on `12/24` live multi-provider runs and passed independent verification on `25.00%`.
+We share the schema-compression goal of code execution while changing the **target language**. Running unconstrained Python or JavaScript against an imperative artifact library solves API routing, not spatial layout, text wrapping, or rollback. As Section 6.4 shows, imperative `python-pptx` scripting, effectively a `CodeAct`-style interface over PowerPoint's object model, timed out on `12/24` live multi-provider runs and passed independent verification on `25.00%`.
 
 ### 2.3 Programmatic Visual Synthesis and Multimodal Critique Loops
 
@@ -77,7 +77,7 @@ These systems confirm that compiling text into visual outputs outperforms direct
 
 Three programming-languages and agent-systems results anchor our design. *Rosette* (Torlak & Bodík, 2013) popularized solver-aided DSLs, letting authors state intent while an embedded solver computes valid assignments or counterexamples. `AgentLTL` (Elkoussy & Perez, 2026) replaces subjective LLM judges with deterministic trace verification in first-order linear temporal logic to block unsafe tool calls online. `ALAS` (Geng & Chang, 2025) introduces versioned logs, validator isolation, and localized transactional repair for multi-agent planning.
 
-Transactional solved-IR DSLs combine these ideas for single-artifact synthesis: solver-backed lowering eliminates manual coordinate math, deterministic predicates inspect the *compiled artifact* rather than only the call trace, and CoW snapshots yield exact rollback without compensating actions against external services.
+Transactional solved-IR DSLs combine these ideas for single-artifact synthesis: solver-backed lowering eliminates manual coordinate math, deterministic predicates inspect the *compiled artifact* instead of only the call trace, and CoW snapshots yield exact rollback without compensating actions against external services.
 
 | Dimension | Wide JSON / MCP APIs | Imperative Code-Mode / `CodeAct` | Visual DSL + VLM-Critic Loops | Transactional Solved-IR DSL |
 | :--- | :--- | :--- | :--- | :--- |
@@ -92,7 +92,7 @@ Transactional solved-IR DSLs combine these ideas for single-artifact synthesis: 
 
 ### 3.1 The Four-Verb Protocol and Closed-World State
 
-Every tool in the protocol exposes four fixed verbs—`eval`, `inspect`, `tx`, and `export`—within `<1,000` combined schema tokens (`595` tokens in `Sculta-Doc`). Detailed grammar and primitive tables stay out of the base prompt and load lazily via `inspect(topic=...)`, keeping fixed per-turn context overhead flat as libraries grow.
+Every tool in the protocol exposes four fixed verbs (`eval`, `inspect`, `tx`, and `export`) within `<1,000` combined schema tokens (`595` tokens in `Sculta-Doc`). Detailed grammar and primitive tables stay out of the base prompt and load lazily via `inspect(topic=...)`, keeping fixed per-turn context overhead flat as libraries grow.
 
 These verbs operate on a **closed-world state**: a self-contained representation owned by the tool, where declarative source text is the sole source of truth and outputs are deterministic projections. Three contracts make iteration reliable:
 
@@ -118,7 +118,7 @@ Target and assembly formats (raw SVG paths, Office Open XML, KiCad S-expressions
 
 ### 3.3 Compiler-Tower Lowering and Narrow-Waist IRs
 
-Modeling the suite as a compiler tower keeps languages, solvers, linters, interchange formats, and independent oracles explicit without `N × M` pairwise translators. [`language-map.json`](./language-map.json) encodes **`48` languages**, **`13` Sculta lowerings** (`2` built—`sculta_doc` and upstream `sculta_3d`—plus `11` planned), **`10` legacy baselines**, **`5` narrow-waist IRs**, and **`5` ecosystem boundaries**.
+Modeling the suite as a compiler tower keeps languages, solvers, linters, interchange formats, and independent oracles explicit without `N × M` pairwise translators. [`language-map.json`](./language-map.json) encodes **`50` languages**, **`13` Sculta lowerings** (`2` built: `sculta_doc` and upstream `sculta_3d`; `11` planned), **`10` legacy baselines**, **`5` narrow-waist IRs**, and **`5` ecosystem boundaries**.
 
 ```text
   Intent Authoring              Solver / Engine             Narrow-Waist IR           Interchange + Oracle
@@ -142,7 +142,7 @@ Five narrow-waist IRs concentrate verification logic (declared and observed `fan
 
 - **`typst_frame_ir` (`1 → 3`):** Concrete positioned glyphs, boxes, and images from Typst (`Sculta-Doc`), exporting PDF, SVG, and PNG.
 - **`sculta_scene2d` (`6 → 11`):** Planned shared 2D scene IR serving `Sculta-2D`, `EDA`, `Motion`, `Viz`, `Stage` projected labels, and `Img` overlays.
-- **`sculta_route_graph` (`4 → 9`):** Planned obstacle-avoiding routing graph shared by `Sculta-2D` arrows, `EDA` nets, `Stage` callout leaders, and `sculta_viz_scientific` dendrograms.
+- **`sculta_route_graph` (`4 → 9`):** Planned obstacle-avoiding routing graph shared by `Sculta-2D` arrows, `EDA` schematics, `Stage` callout leaders, and `sculta_viz_scientific` dendrograms.
 - **`canonical_3d_scene_ir` (`1 → 2`):** Planned 3D staging IR owned by `Sculta-Stage` for camera framing and occlusion checks (kept distinct from upstream `sculta_3d`, which runs on its own built **`polyhedral_brep_ir`** so built lowerings never depend on planned IRs).
 - **`sculta_meta_v1` (`13 → 0`, out-of-band):** Universal cross-tool sidecar emitted by all `13` lowerings.
 
@@ -167,7 +167,7 @@ Surface syntax does not bound **evaluation computability**—what a program can 
 
 ### 4.2 The Sub-Turing Rule for Custom Tier 3 DSLs
 
-Following *total functional programming*—programs structurally guaranteed to halt (Turner, 2004)—any newly invented Tier 3 DSL stays inside three bounds:
+Following *total functional programming*, which guarantees structurally that programs halt (Turner, 2004), any newly invented Tier 3 DSL stays inside three bounds:
 
 1. **No Turing-complete custom DSLs.** Closed-world diagrams, schematics, timelines, and DSP filter chains do not need unbounded computation.
 2. **Unambiguous syntax with separate static checking.** Parsing stays regular or unambiguous CFG (keeping errors localized), while cross-reference, port-compatibility, and unit rules live in a separate static semantic pass.
@@ -182,14 +182,22 @@ Wrapping a high-exposure Turing-complete host such as Typst creates a real tensi
 Bounding execution and inspecting the **finite materialized IR** sidesteps that barrier through a three-control containment contract:
 
 1. **Sandbox / root-jail:** Confine filesystem access to the project root and disable network package fetches.
-2. **Deterministic fuel / iteration cap:** Bound evaluation steps and recursion depth so runaway loops exit `1` rather than hanging.
+2. **Deterministic fuel / iteration cap:** Bound evaluation steps and recursion depth so runaway loops exit `1` instead of hanging.
 3. **Post-evaluation concrete IR linting with semantic scope markers:** Run geometric, contrast, and ownership checks solely on the finite output IR (`typst_frame_ir` in `Sculta-Doc`), attributing violations back to logical slides or containers.
 
-Alongside host containment sits a distinct **delivery-integrity** requirement: ensuring the exact revision validated is the revision delivered. Five observations documented in [`07-sculta-doc-correctness-review.md`](./07-sculta-doc-correctness-review.md) (one field-test semantic-scope failure and four focused delivery-integrity probes) exposed concrete gaps in the initial `Sculta-Doc` release: (1) a `#slide` spilling onto a second physical page escaped whole-document page counts (a semantic-scope linting gap, related to control 3 above); (2) standalone CLI `export` enforced strict linting while session-backed MCP `export` could reuse an unvalidated working state; (3) editing an included file left a validated cache stale; (4) single-page SVG/PNG exports paired page 2 geometry with page 1 sidecar coordinates; and (5) multi-output requests with an unsupported second format (`eval --out first.pdf --out second.unsupported`) wrote `first.pdf` before exiting `2`. Items (2)–(5) govern delivery integrity directly. While `07-sculta-doc-correctness-review.md` records the original baseline and design proposals, all five paths were subsequently hardened and covered by regression tests in [`sculta-doc/tests/strict_delivery.rs`](https://github.com/sculta-variants/sculta-doc/blob/f366883/tests/strict_delivery.rs) (`sculta-doc @ f366883`).
+Alongside host containment sits a distinct **delivery-integrity** requirement: ensuring the exact revision validated is the revision delivered. Five observations in [`07-sculta-doc-correctness-review.md`](./07-sculta-doc-correctness-review.md)—one field-test semantic-scope failure and four focused probes—exposed concrete gaps in the initial `Sculta-Doc` release:
+
+1. A `#slide` spilling onto a second physical page escaped whole-document page counts (a semantic-scope linting gap tied to control 3 above).
+2. Standalone CLI `export` enforced strict linting while session-backed MCP `export` could reuse an unvalidated working state.
+3. Editing an included file left a validated cache stale.
+4. Single-page SVG/PNG exports paired page 2 geometry with page 1 sidecar coordinates.
+5. Multi-output requests with an unsupported second format (`eval --out first.pdf --out second.unsupported`) wrote `first.pdf` before exiting `2`.
+
+Items 2–5 govern delivery integrity directly. While `07-sculta-doc-correctness-review.md` records the original baseline and design proposals, all five paths were subsequently hardened and covered by regression tests in [`sculta-doc/tests/strict_delivery.rs`](https://github.com/sculta-variants/sculta-doc/blob/f366883/tests/strict_delivery.rs) (`sculta-doc @ f366883`).
 
 ### 4.4 Static Auditing and Trust-Boundary Scope
 
-Repository checks run `scripts/query_language_map.py audit-power` (`0` violations across `48` languages and `13` Sculta lowerings). Two limits define what that audit proves:
+Repository checks run `scripts/query_language_map.py audit-power` (`0` violations across `50` languages and `13` Sculta lowerings). Two limits define what that audit proves:
 
 - **Declared-metadata audit, not runtime proof.** `audit-power` checks declared taxonomy fields, valid IR/oracle links, built-versus-planned status consistency, and three *distinct* containment entries matching sandbox/root-jail, fuel/iteration cap, and post-eval concrete IR keywords. It cannot verify runtime sandbox enforcement or detect negated phrasing (e.g., `"no_sandbox"`). Runtime containment relies on unit and integration tests and adversarial probes.
 - **Perimeter ingest adapters.** Planned `Sculta-Stage` accepts host scene JSON via an external stdin/stdout `adapter.ingest` hook so domain pipelines can integrate without modifying the core engine. Because that adapter executes host-owned code, it sits *outside* the closed-world Sub-Turing trust boundary.
@@ -198,7 +206,7 @@ Repository checks run `scripts/query_language_map.py audit-power` (`0` violation
 
 ## 5. Four-Layer Quality Separation and the Anti-Goodhart Rule
 
-Once verification moves from binary mesh topology to documents, diagrams, and charts, **Goodhart's Law** (Goodhart, 1975)—summarized by Strathern (1997) as *"when a measure becomes a target, it ceases to be a good measure"*—becomes a practical hazard. Turning editorial preferences into strict exit-`3` rollback errors pushes agents to game the metric (stuffing boxes or shrinking fonts to dodge collisions) while churning repair turns on subjective taste.
+Once verification moves from binary mesh topology to documents, diagrams, and charts, **Goodhart's Law** (Goodhart, 1975), summarized by Strathern (1997) as *"when a measure becomes a target, it ceases to be a good measure,"* becomes a practical hazard. Turning editorial preferences into strict exit-`3` rollback errors pushes agents to game the metric (stuffing boxes or shrinking fonts to dodge collisions) while churning repair turns on subjective taste.
 
 We separate quality into four layers with distinct enforcement rules:
 
@@ -209,7 +217,7 @@ We separate quality into four layers with distinct enforcement rules:
 | **Layer 3: Encoded Aesthetic Floor** | Typography pairings, multi-palette themes, high-craft stdlib primitives, solver/router weights, concise `inspect(topic=...)` recipes | Zero runtime friction; improves the default output emitted by every agent | Uplift on Layer 4 blind evaluations across model tiers |
 | **Layer 4: Holistic Visual & Communication Quality** | In-loop post-lint PNG proof; out-of-loop anonymized non-author blind rubrics and human review | Diagnostic / gate evaluation (never auto-rollback) | Multi-provider or human judges blinded to tool identity |
 
-**The Anti-Goodhart Rule:** When Layer 4 blind judging finds a visual or communicative gap (such as austere cards trailing richer layouts), remediation goes into **Layer 3**—better default typography, themes, primitives, or recipes—rather than new Layer 1 rollback errors. Layer 1 caps the *defect ceiling*; Layer 3 raises the *aesthetic floor*.
+**The Anti-Goodhart Rule:** When Layer 4 blind judging finds a visual or communicative gap (such as austere cards trailing richer layouts), remediation goes into **Layer 3** through better default typography, themes, primitives, or recipes, never into new Layer 1 rollback errors. Layer 1 caps the *defect ceiling*; Layer 3 raises the *aesthetic floor*.
 
 ---
 
@@ -225,12 +233,12 @@ A linter can trivially certify its own bugs as `100%` clean. Credible evaluation
 2. **`tokens_per_passing_artifact` to remove survivorship bias.** Averaging tokens over *completed runs only* flatters brittle tools: expensive timed-out attempts disappear from the denominator. Defining
    $$\text{tokens\_per\_passing\_artifact} = \frac{\sum_{\text{all runs (incl. failures \& timeouts)}} \text{completion tokens}}{\text{verified oracle passes}}$$
    charges aborted runs against the cost of producing one verified deliverable. We report completed-run means alongside it so the bias stays visible.
-3. **Multi-provider panels with explicit jury reporting.** Running identical prompts across three model families tests architectural effects rather than single-model prompt tuning. Visual quality is scored on a 1–5 rubric over anonymized contact sheets by non-author judge families, rejecting degenerate shortcuts (e.g., microscopic fonts dodging overflow). Jury size and judge model tier must be reported per panel; scores from different juries are never equated directly.
+3. **Multi-provider panels with explicit jury reporting.** Running identical prompts across three model families tests architectural effects, not single-model prompt tuning. Visual quality is scored on a 1–5 rubric over anonymized contact sheets by non-author judge families, rejecting degenerate shortcuts (e.g., microscopic fonts dodging overflow). Jury size and judge model tier must be reported per panel; scores from different juries are never equated directly.
 4. **Pre-registered decision gates.** Thresholds for `GO`, `ITERATE`, and `KILL_OR_PIVOT` are fixed before running panels (Gate 1: `≥ 50×` compile+proof speedup vs. Chrome, `≥ 2.0×` token reduction vs. both baselines, `≥ 95%` independent oracle pass rate, and blind visual score `≥` baselines).
 
 ### 6.2 Instantiation #1 Setup: `Sculta-Doc`
 
-`Sculta-Doc` wraps Typst with the `@sculta/doc:0.1.0` semantic stdlib across a `20`-task suite (`gate1_doc_20.json`): executive/pitch slides (`6`, 16:9), data & comparison decks (`5`, 16:9 and 4:3), technical briefs & specs (`5`, Letter/A4), and posters/one-pagers (`4`, A1/Letter/16:9/A4). Two baselines span the adjacent points of Section 1's spectrum: declarative **HTML+CSS via headless Chrome** (high exposure + layout solver, no transactional rollback/linting) and imperative **`python-pptx`** (`CodeAct`-style Python over an object model, no layout solver). A wide `50`-endpoint MCP document API is positioned via Section 2.1's literature rather than benchmarked directly in Gate 1 (Section 7.2).
+`Sculta-Doc` wraps Typst with the `@sculta/doc:0.1.0` semantic stdlib across a `20`-task suite (`gate1_doc_20.json`): executive/pitch slides (`6`, 16:9), data & comparison decks (`5`, 16:9 and 4:3), technical briefs & specs (`5`, Letter/A4), and posters/one-pagers (`4`, A1/Letter/16:9/A4). Two baselines span the adjacent points of Section 1's spectrum: declarative **HTML+CSS via headless Chrome** (high exposure + layout solver, no transactional rollback/linting) and imperative **`python-pptx`** (`CodeAct`-style Python over an object model, no layout solver). A wide `50`-endpoint MCP document API is positioned via Section 2.1's literature instead of benchmarked directly in Gate 1 (Section 7.2).
 
 Note on binary versions: Table 1 measures the **Stage 1.5.4** systems release (`gate1_doc_20_report.json`), Table 2 measures the **v1.0** live `72`-run panel (`gate1_panel_summary.json`), and Table 3 measures **v1.5.4** `smoke-3` canaries.
 
@@ -279,7 +287,7 @@ Three findings follow directly:
 
 ### 6.5 Layer 3 Craft-Floor Intervention (`smoke-3` Canaries, v1.5.4)
 
-Stage 1.5 addressed the visual gap in Layer 3 (richer typography, multi-palette themes, badges/progress strips, layout recipes) alongside targeted lint fixes rather than adding taste-based Layer 1 rollbacks. Table 3 summarizes the v1.5.4 `smoke-3` canaries (`3` tasks: `brief_01_rfc_protocol`, `data_02_svg_chart_report`, `exec_01_seed_pitch`; `n = 27` runs/tier). Each canary ran `9` fresh `Sculta-Doc` tasks against `18` locked baseline runs (disclosure in Section 7.2). **Jury composition difference:** the flagship canary used **2 flagship judges per run**, while the fast canary used **1 fast-tier judge per run**; visual scores are therefore compared *within* each tier rather than directly across tiers.
+Stage 1.5 addressed the visual gap in Layer 3 (richer typography, multi-palette themes, badges/progress strips, layout recipes) alongside targeted lint fixes, avoiding taste-based Layer 1 rollbacks. Table 3 summarizes the v1.5.4 `smoke-3` canaries (`3` tasks: `brief_01_rfc_protocol`, `data_02_svg_chart_report`, `exec_01_seed_pitch`; `n = 27` runs/tier). Each canary ran `9` fresh `Sculta-Doc` tasks against `18` locked baseline runs (disclosure in Section 7.2). **Jury composition difference:** the flagship canary used **2 flagship judges per run**, while the fast canary used **1 fast-tier judge per run**; visual scores are therefore compared *within* each tier, not directly across tiers.
 
 | Panel / Metric | `Sculta-Doc` (v1.5.4) | `Chrome HTML→PDF` (locked) | `python-pptx` (locked) |
 | :--- | :---: | :---: | :---: |
@@ -303,11 +311,11 @@ Stage 1.5 addressed the visual gap in Layer 3 (richer typography, multi-palette 
 *\*Inverse survivorship bias:* In the flagship canary, `python-pptx`'s `4` completed runs were its shortest attempts (`6,866.5` tokens vs. `9,594.0` for `Sculta-Doc`, appearing better at `0.72×`), whereas its `5` timeouts raised true `tokens_per_passing_artifact` to `74,751.0` (`7.79×`).  
 *ᵃScored-run coverage:* Flagship: `Sculta-Doc` `9/9` (`18` scores), Chrome `9/9` (`18`), `python-pptx` **`6/9` (`12`)** (upward bias from `3` unscored failures). Fast: `9/9` (`9` scores) per tool.
 
-Three diagnostic observations clarify what these canaries do—and do not—establish:
+Three diagnostic observations clarify what these canaries do and do not establish:
 
-- **Matched `smoke-3` flagship lift (`3.52 → 4.24`):** On the exact same three tasks under two-judge flagship juries, v1.0 `Sculta-Doc` scored `3.52/5` (`18` scores, `9/9` runs; Chrome `4.18/5`, `9/9`; `python-pptx` `2.82/5`, `7/9`). Moving richer primitives into Layer 3 therefore produced a `+0.72` matched-subset lift on flagship models, leaving the gap relative to Chrome at `−0.20` against the locked v1.5.1 Chrome baseline (`4.44/5`) versus `−0.66` against v1.0 Chrome (`4.18/5`; note the two Chrome comparisons use different artifact sets). (On fast models, judge-independent pass rate matched flagship at `9/9` for `$0.1866` vs. `$0.5784`/pass—`3.10×` lower cost—while trailing its own fast-jury Chrome baseline by `−0.09`.)
+- **Matched `smoke-3` flagship lift (`3.52 → 4.24`):** On the exact same three tasks under two-judge flagship juries, v1.0 `Sculta-Doc` scored `3.52/5` (`18` scores, `9/9` runs; Chrome `4.18/5`, `9/9`; `python-pptx` `2.82/5`, `7/9`). Moving richer primitives into Layer 3 yielded a `+0.72` matched-subset lift on flagship models, leaving the gap relative to Chrome at `−0.20` against the locked v1.5.1 Chrome baseline (`4.44/5`) versus `−0.66` against v1.0 Chrome (`4.18/5`, a different artifact set). On fast models, judge-independent pass rate matched flagship at `9/9` for `$0.1866` versus `$0.5784`/pass (`3.10×` lower cost), trailing the fast-jury Chrome baseline by `−0.09`.
 - **Measured judge spread on locked baselines:** Re-judging *unchanged* locked baseline artifacts across canary rounds moved fast-tier Chrome across `4.36` (v1.5.2), `4.27` (v1.5.3), and `4.30` (v1.5.4) (`0.09` spread), flagship Chrome across `4.51` (v1.5.1), `4.44` (v1.5.2), `4.43` (v1.5.3), and `4.44` (v1.5.4) (`0.08` spread), and fast `python-pptx` from `2.72` to `2.64`. Both the v1.5.4 fast gap (`−0.09`) and the v1.5.3 fast canary's nominal edge over Chrome (`4.30` vs. `4.27` at `1.91×` `tokens_per_passing_artifact`, `gate1_panel_v1_5_3_fast_canary_summary.json`) are **no larger than the measured re-judge spread**.
-- **Mechanical gate flagging:** In `v1.5.2`, the fast canary (`gate1_panel_v1_5_2_fast_canary_summary.json`) returned `7/9 (77.78%)`—two failures from one provider (`gemini-helium-high`, `COLLISION` on `data_02_svg_chart_report` and `COLLISION` + `FONT_SIZE_FLOOR` on `brief_01_rfc_protocol`)—triggering the runner's mechanical `KILL_OR_PIVOT` flag before clearing back to `9/9` in v1.5.3. While [`04-benchmark-methodology.md`](./04-benchmark-methodology.md) reserves `KILL` for `< 80%` *after* prompt/stdlib tuning, the run shows the harness flags candidate dips rather than rubber-stamping them; on `n = 9`, `7/9` vs. `9/9` remains directional rather than statistically conclusive.
+- **Mechanical gate flagging:** In `v1.5.2`, the fast canary (`gate1_panel_v1_5_2_fast_canary_summary.json`) returned `7/9 (77.78%)`. Both failures came from one provider (`gemini-helium-high`: `COLLISION` on `data_02_svg_chart_report`, plus `COLLISION` and `FONT_SIZE_FLOOR` on `brief_01_rfc_protocol`), triggering the runner's mechanical `KILL_OR_PIVOT` flag before clearing back to `9/9` in v1.5.3. While [`04-benchmark-methodology.md`](./04-benchmark-methodology.md) reserves `KILL` for `< 80%` *after* prompt/stdlib tuning, the run shows the harness flags candidate dips instead of rubber-stamping them; at `n = 9`, `7/9` versus `9/9` remains directional, not statistically conclusive.
 
 Because `Sculta-Doc` trails Chrome on flagship blind score (`−0.20`) and `smoke-3` covers only `9` fresh runs per tier, Stage 1.5.4 stays **`ITERATE` / provisionally closed** pending full `72`-run certification.
 
@@ -330,7 +338,7 @@ One partial middle ground exists: **deterministic pipeline stages**, where subje
 - **Breadth of built evidence.** Beyond upstream 3D `sculta`, `Sculta-Doc` is the only non-3D domain built and measured. Stage 2 (`Sculta-2D`) and all Stage 3 tools remain unbuilt specifications; Sub-Turing Tier 3 DSLs and shared narrow-waist reuse outside 3D/documents are hypotheses awaiting empirical gates.
 - **Canary power, baseline reuse, and jury mismatch.** Each v1.5.4 `smoke-3` canary runs only `9` fresh `Sculta-Doc` tasks and reuses `18` locked baselines (`v1.5.1` flagship; `v1.5.2` fast). As Section 6.5 reports, re-judging identical locked baselines yields a `0.08–0.09` re-judge spread, so small visual gaps reflect **judge spread and `n = 9` sample size** (whereas endpoint drift applies only when comparing fresh `Sculta-Doc` runs across dates against older locked baselines). Flagship (`2` flagship judges/run) and fast (`1` fast judge/run) visual scores are not directly comparable across tiers.
 - **Artifact-on-disk timeout counting & missing wide-MCP control.** As noted in Table 2, crediting `4` timed-out Chrome runs as passes makes the `Sculta-Doc` comparison conservative. Gate 1 does not yet include a live `~50`-endpoint MCP document server; our critique of wide schemas relies on Section 2.1's literature.
-- **Unpublished raw runs, metadata audit scope, and VLM judges.** Raw `sculta-bench/runs/` and `results/` are gitignored by convention (hashes and scratch `reparse` verification appear in Appendix B). As Section 4.4 notes, `audit-power` checks declared metadata rather than runtime containment. Blind visual scores come from non-author VLM panels rather than recruited human graphic designers.
+- **Unpublished raw runs, metadata audit scope, and VLM judges.** Raw `sculta-bench/runs/` and `results/` are gitignored by convention (hashes and scratch `reparse` verification appear in Appendix B). As Section 4.4 notes, `audit-power` checks declared metadata, not runtime containment. Blind visual scores come from non-author VLM panels, not recruited human graphic designers.
 
 We do **not** claim that transactional DSLs replace general-purpose code execution, that Sub-Turing DSLs fit every creative task, or that `Sculta-Doc` has achieved visual parity with hand-crafted HTML/CSS.
 
@@ -349,7 +357,7 @@ We do **not** claim that transactional DSLs replace general-purpose code executi
 ### 8.2 Open Methodological Questions
 
 1. **Closing the static-to-runtime containment gap.** Can capability-based runtimes (such as WebAssembly sandboxes with explicit fuel metering and zero ambient filesystem/network authority) turn Section 4.3's three containment controls into enforced runtime guarantees?
-2. **Stress-testing the Sub-Turing ceiling.** Where does strictly acyclic `total_bounded` lowering break down—for example in dense floor plans, tight PCB routing, or multi-column posters—and what minimal bounded fixpoint construct preserves decidable linting and clear provenance?
+2. **Stress-testing the Sub-Turing ceiling.** Where does strictly acyclic `total_bounded` lowering break down (for example, in dense floor plans, tight PCB routing, or multi-column posters), and what minimal bounded fixpoint construct preserves decidable linting and clear provenance?
 3. **Formalizing hybrid ingest boundaries.** What minimal schema-and-provenance contract lets downstream closed-world checks remain trustworthy when external adapters (like `Sculta-Stage`'s `adapter.ingest`) preprocess scene inputs outside the core solver?
 
 ---
@@ -395,7 +403,7 @@ Sections 1–8 depend on immutable/CoW snapshots, deterministic execution, and c
 
 ### B.2 Data Availability and Reproducibility
 
-Per repository convention (`sculta-bench/.gitignore`), `sculta-bench/results/` and `sculta-bench/runs/` are gitignored rather than committed to `main`. The cited summary JSON SHA-256 prefixes (local workstation archive as of 2026-12-19) are:
+Per repository convention (`sculta-bench/.gitignore`), `sculta-bench/results/` and `sculta-bench/runs/` are gitignored instead of committed to `main`. The cited summary JSON SHA-256 prefixes (local workstation archive as of 2026-12-19) are:
 
 | File (`sculta-bench/results/`) | SHA-256 Prefix (16 hex) | Role |
 | :--- | :--- | :--- |

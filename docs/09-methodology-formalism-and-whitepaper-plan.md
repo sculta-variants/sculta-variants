@@ -3,7 +3,7 @@
 **Status:** Archived Turnover Plan *(WS1–WS4 shipped; working draft landed at [10-research-whitepaper.md](./10-research-whitepaper.md))*  
 **Purpose:** Capture canonical planning decisions, schemas, formal-language contracts, site integration specs, review cleanup items from `63a768f` / `e27dcff`, and human-in-the-loop white-paper co-authoring checkpoints before implementation begins.
 
-> **Scope Boundary:** This document is a pure plan. Planned future artifacts (`docs/language-map.json`, `scripts/query_language_map.py`, `scripts/test_language_map.py`, `docs/10-research-whitepaper.md`) are named strictly as inline code paths until implemented in dedicated `t3-teamwork` sessions and committed to `main`.
+> **Scope Boundary (Archived):** This document is an archived plan whose artifacts (`docs/language-map.json`, `scripts/query_language_map.py`, `scripts/test_language_map.py`, and [10-research-whitepaper.md](./10-research-whitepaper.md)) have since shipped on `main`.
 
 ---
 

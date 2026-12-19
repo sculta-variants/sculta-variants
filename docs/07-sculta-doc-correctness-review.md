@@ -1,12 +1,12 @@
 # Sculta-Doc correctness design review
 
-**Status:** The first implementation slice covers semantic slide ownership and strict standalone export. The observations below describe the review baseline and its locally built Sculta-Doc 0.1.0 release. The single-sheet poster default, artifact projection, and multi-output publication contracts remain design proposals.
+**Status:** Historical v0.1.0 correctness review baseline and design contracts. All five observed gaps below (semantic slide ownership, strict MCP/CLI export parity, dependency-hash cache invalidation, selected-page sidecar projection, and preflighted multi-output publication) were subsequently implemented and covered by regression tests in `sculta-doc/tests/strict_delivery.rs` (`sculta-doc @ f366883`).
 
 ## What success should mean
 
 A successful strict evaluation means Typst compiled the supplied inputs and the result satisfies the deterministic constraints declared by the author and caller. A successful delivery adds two promises. It exports the input revision that was validated, and the files and sidecars describe the same artifact. A brief can impose further requirements, such as exact copy on a given page or correct chart values. The delivery checks own those requirements. Visual hierarchy and readability at the intended viewing size also need review by someone looking at the output.
 
-The field test exposed four kinds of gaps. Logical slides spilled, valid captions and vector art tripped geometry checks, a contact-sheet sidecar described one page, and a poster passed structural checks while still needing a layout revision. The retest confirms repairs in those examples. The table below adds probes that exercise adjacent interfaces and helps identify which gaps share a cause. [Field-test results](../sculta-bench/runs/sculta-doc-field/RESULTS.md) · [Field-test plan](06-sculta-doc-field-test-plan.md)
+The field test exposed four kinds of gaps. Logical slides spilled, valid captions and vector art tripped geometry checks, a contact-sheet sidecar described one page, and a poster passed structural checks while still needing a layout revision. The retest confirms repairs in those examples. The table below adds probes that exercise adjacent interfaces and helps identify which gaps share a cause. Local gitignored run archive: `sculta-bench/runs/sculta-doc-field/RESULTS.md` · [Field-test plan](06-sculta-doc-field-test-plan.md)
 
 ## Review baseline and evidence
 
@@ -18,7 +18,7 @@ The field test exposed four kinds of gaps. Logical slides spilled, valid caption
 | Selected output metadata can describe other pages | Contact-sheet metadata now uses real sheet coordinates. Single-page SVG and PNG paths still use the first document page for point bounds and all extracted pages for anchors. | Exporting only page 2 of a document with 240 × 200 pt and 360 × 300 pt pages produced an SVG with viewBox `0 0 360 300` and a sidecar with 240 × 200 pt bounds plus both page anchors. [Sidecar construction](../sculta-doc/src/render.rs#L334) · [SVG and PNG export](../sculta-doc/src/render.rs#L591) |
 | A request error can leave a partial delivery | Outputs are validated and written in sequence after the session accepts the compiled document. | `eval --out first.pdf --out second.unsupported` exited `2` after writing `first.pdf` and its sidecar. This was a predictable request error. A disk failure during publication is a separate case. [Evaluation export loop](../sculta-doc/src/session.rs#L391) · [Format dispatch](../sculta-doc/src/render.rs#L569) |
 
-The four focused interface probes used the local release with SHA-256 `713bd9bf566cfb927f73cb687348f6851a4848e225fd98fc2efb7614f981e210`, and wrote only to temporary directories. The corrected caption, raster DPI and contact-sheet cases remain regressions from the field run. [Release and retest evidence](../sculta-bench/runs/sculta-doc-field/final/environment.txt)
+The four focused interface probes used the local release with SHA-256 `713bd9bf566cfb927f73cb687348f6851a4848e225fd98fc2efb7614f981e210`, and wrote only to temporary directories. The corrected caption, raster DPI and contact-sheet cases remain regressions from the field run. Local gitignored run archive: `sculta-bench/runs/sculta-doc-field/final/environment.txt`
 
 ## Proposed contracts
 
