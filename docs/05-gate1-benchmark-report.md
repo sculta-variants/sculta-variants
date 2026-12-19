@@ -50,8 +50,8 @@ Measured across all **20 tasks** (`100` warm MCP runs and `60` cold CLI / Chrome
 | **Independent Oracle Pass Rate** | **20 / 20 (100.0%)** | **20 / 20 (100.0%)** | 20 / 20 (100.0%) | 20 / 20 (100.0%) | 20 / 20 (100.0%) |
 | **Latency `p50` (ms)** | **4.19 ms** | **18.96 ms** | 753.75 ms | 898.83 ms | 112.84 ms |
 | **Latency `p95` (ms)** | **5.59 ms** | **21.08 ms** | 775.20 ms | 1,103.37 ms | 132.87 ms |
-| **Speedup (`Sculta-Doc` Warm `p50`)** | `1.0x` | — | **179.90x faster** | **214.53x faster** | **26.93x faster** |
-| **Speedup (`Sculta-Doc` Cold `p50`)** | — | `1.0x` | **39.75x faster** | **47.40x faster** | **5.95x faster** |
+| **Relative `p50` latency (vs. Warm MCP)** | `1.0x` | — | **179.90x slower** | **214.53x slower** | **26.93x slower** |
+| **Relative `p50` latency (vs. Cold CLI)** | — | `1.0x` | **39.75x slower** | **47.40x slower** | **5.95x slower** |
 | **Peak RSS (Median / Max)** | — | **30.97 MB / 35.39 MB** | — | 199.17 MB / 208.05 MB | 41.03 MB / 43.27 MB |
 | **Tool Binary / Runtime Disk** | **44.17 MB** (single binary) | **44.17 MB** | — | 1,502.11 MB (`Chrome.app`) | 34.97 MB (`.pptx` venv only) |
 | **Mean Source Tokens (Matched Fixture)** | **493.1 tok** | **493.1 tok** | — | 1,636.8 tok (**3.32x** more) | 5,075.2 tok (**10.29x** more) |
