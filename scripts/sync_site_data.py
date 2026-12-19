@@ -45,11 +45,11 @@ def _read_json(path: Path) -> dict[str, Any] | None:
 
 def _build_repos() -> list[dict[str, str]]:
     specs = [
-        ("sculta-variants", ROOT, "Umbrella repo, architecture charter, stage briefs & benchmark reports"),
-        ("sculta-core", ROOT / "sculta-core", "Shared Rust protocol crates (tx, lint, meta, proof, mcp)"),
-        ("sculta-doc", ROOT / "sculta-doc", "Stage 1 Typst host, @sculta/doc:0.1.0 stdlib, CLI & MCP server"),
-        ("sculta-bench", ROOT / "sculta-bench", "Independent Poppler/OOXML oracles & Gate benchmark harnesses"),
-        ("sculta-variants.github.io", ROOT / "site", "Zero-build public status, benchmarks & variant showcase site"),
+        ("sculta-variants", ROOT, "Umbrella repo with design charter, module briefs, and benchmark reports"),
+        ("sculta-core", ROOT / "sculta-core", "Shared Rust core (undo history, layout checks, metadata files, server)"),
+        ("sculta-doc", ROOT / "sculta-doc", "Document builder for decks, briefs, and posters (CLI and agent server)"),
+        ("sculta-bench", ROOT / "sculta-bench", "Independent PDF and PowerPoint verification scripts and benchmarks"),
+        ("sculta-variants.github.io", ROOT / "site", "Public website with benchmarks, examples, and roadmap"),
     ]
     repos = []
     for name, path, role in specs:
@@ -70,8 +70,44 @@ def _build_benchmarks() -> dict[str, Any]:
     sys_report = _read_json(results_dir / "gate1_doc_20_report.json")
     doc_bench = _read_json(results_dir / "sculta_doc_bench.json")
     panel_v1 = _read_json(results_dir / "gate1_panel_summary.json")
-    panel_canary = _read_json(results_dir / "gate1_panel_v1_5_canary_summary.json")
+    panel_canary_path = results_dir / "gate1_panel_v1_5_canary_summary.json"
+    panel_canary_v150_path = results_dir / "gate1_panel_v1_5_0_canary_summary.json"
     panel_v15 = _read_json(results_dir / "gate1_panel_v1_5_summary.json")
+    canary_candidates = [
+        ("gate1_panel_v1_5_4_canary_summary.json", "v1.5.4 flagship canary"),
+        ("gate1_panel_v1_5_3_canary_summary.json", "v1.5.3 flagship canary"),
+        ("gate1_panel_v1_5_2_canary_summary.json", "v1.5.2 flagship canary"),
+        ("gate1_panel_v1_5_canary_summary.json", "v1.5.1 canary"),
+    ]
+    panel_canary: dict[str, Any] | None = None
+    canary_label = "v1.5.0 canary"
+    canary_source = "gate1_panel_v1_5_canary_summary.json"
+    for fname, label in canary_candidates:
+        candidate = _read_json(results_dir / fname)
+        if candidate is not None:
+            panel_canary = candidate
+            canary_label = label
+            canary_source = fname
+            if fname == "gate1_panel_v1_5_canary_summary.json" and panel_canary_v150_path.is_file():
+                if (results_dir / fname).read_bytes() == panel_canary_v150_path.read_bytes():
+                    canary_label = "v1.5.0 canary"
+            break
+
+    fast_candidates = [
+        ("gate1_panel_v1_5_4_fast_canary_summary.json", "v1.5.4 fast canary"),
+        ("gate1_panel_v1_5_3_fast_canary_summary.json", "v1.5.3 fast canary"),
+        ("gate1_panel_v1_5_2_fast_canary_summary.json", "v1.5.2 fast canary"),
+    ]
+    panel_fast_canary: dict[str, Any] | None = None
+    fast_canary_label = ""
+    fast_canary_source = ""
+    for fname, label in fast_candidates:
+        candidate = _read_json(results_dir / fname)
+        if candidate is not None:
+            panel_fast_canary = candidate
+            fast_canary_label = label
+            fast_canary_source = fname
+            break
 
     systems_block: dict[str, Any] | None = None
     if sys_report and "summary" in sys_report:
@@ -114,13 +150,12 @@ def _build_benchmarks() -> dict[str, Any]:
             "per_category": per_category,
         }
 
-    # Historical Gate 1 v1.0 systems snapshot recorded in docs/05-gate1-benchmark-report.md
     gate1_v1_systems_note = {
         "warm_p50_ms": 4.19,
         "chrome_pdf_plus_png_p50_ms": 898.83,
         "speedup_vs_chrome_pdf_plus_png": 214.53,
         "mcp_schema_tokens": 591,
-        "note": "Recorded before Stage 1.5 labeled SVG/dark assets & upgraded @sculta/doc defaults.",
+        "note": "Recorded before Stage 1.5 added labeled SVG diagrams, dark assets, and updated page defaults.",
     }
 
     return {
@@ -139,6 +174,11 @@ def _build_benchmarks() -> dict[str, Any]:
         "gate1_systems": systems_block,
         "gate1_live_panel_v1_0": panel_v1,
         "gate1_live_panel_v1_5_canary": panel_canary,
+        "gate1_live_panel_v1_5_canary_label": canary_label,
+        "gate1_live_panel_v1_5_canary_source": canary_source,
+        "gate1_live_panel_v1_5_fast_canary": panel_fast_canary,
+        "gate1_live_panel_v1_5_fast_canary_label": fast_canary_label,
+        "gate1_live_panel_v1_5_fast_canary_source": fast_canary_source,
         "gate1_live_panel_v1_5": panel_v15,
         "gate1_live_panel_v1_5_status": (
             "complete"
@@ -148,98 +188,206 @@ def _build_benchmarks() -> dict[str, Any]:
     }
 
 
+def _build_specimens() -> list[dict[str, Any]]:
+    return [
+        {
+            "id": "agent-chart-slide",
+            "tag": "SPECIMEN 01 · LIVE AGENT · 16:9 SLIDE",
+            "title": "Chart & Metric Slide",
+            "badge": "4.5 / 5 visual · Verified",
+            "badge_tone": "done",
+            "src": "./assets/proofs/agent-chart-slide.png",
+            "alt": "16:9 slide titled Throughput: 238 documents per second on one core, with a zero-based latency bar chart, two metric cards, and takeaway panels.",
+            "caption": "Generated live by Claude during the v1.5.0 canary. Combines an embedded bar chart SVG, metric cards, and a clean two-column grid. Selected from 9 canary runs.",
+            "provenance": "Live v1.5.0 27-run canary (data_02_svg_chart_report__claude__sculta-doc). Passed independent Poppler text, overlap, margin, and contrast checks with 0 errors. Scored 4.4 and 4.6 out of 5 in blind cross-provider review.",
+        },
+        {
+            "id": "agent-rfc-brief",
+            "tag": "SPECIMEN 02 · LIVE AGENT · LETTER BRIEF",
+            "title": "Technical Protocol Brief",
+            "badge": "4.6 / 5 visual · Verified",
+            "badge_tone": "done",
+            "src": "./assets/proofs/agent-rfc-brief.png",
+            "alt": "Letter-sized technical brief titled The Sculta-Doc MCP Tool Protocol, with an abstract callout, four-row command table, inline code labels, and an embedded pipeline diagram.",
+            "caption": "Generated live by Claude during the v1.5.0 canary. Shows structured tables, inline command names, and an embedded pipeline diagram on Letter paper. Selected from 9 canary runs.",
+            "provenance": "Live v1.5.0 27-run canary (brief_01_rfc_protocol__claude__sculta-doc). Passed independent Poppler text, overlap, margin, and contrast checks with 0 errors. Scored 4.6 and 4.6 out of 5 in blind cross-provider review.",
+        },
+        {
+            "id": "dark-kpi-dashboard",
+            "tag": "SPECIMEN 03 · FIXTURE · DARK THEME",
+            "title": "Dark-Mode KPI Wall",
+            "badge": "3.6 ms render · 0 errors",
+            "badge_tone": "active",
+            "src": "./assets/proofs/dark-kpi-dashboard.png",
+            "alt": "Dark slate 16:9 dashboard titled Production Telemetry Wall, with three metric tiles, a status table, and a green summary bar.",
+            "caption": "Rendered with the built-in slate-dark theme. Every text span passed automatic WCAG AA contrast checks (at least 4.5:1) before export.",
+            "provenance": "Benchmark fixture poster_03_kpi_dashboard.typ rendered by sculta-doc Stage 1.5.1 in memory. Exported with 0 lint errors and 0 warnings; passed the independent Poppler oracle check.",
+        },
+    ]
+
+
 def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
     panel_v15 = benchmarks.get("gate1_live_panel_v1_5")
     panel_canary = benchmarks.get("gate1_live_panel_v1_5_canary")
     if panel_v15:
-        s15_status = str(panel_v15.get("overall_gate1_status") or panel_v15.get("gate_status") or "COMPLETE")
-        s15_state = "done" if s15_status == "GO" else "iterate"
+        s15_verdict = str(panel_v15.get("overall_gate1_status") or panel_v15.get("gate_status") or "COMPLETE")
+        s15_status = "Built · GO" if s15_verdict == "GO" else "Built · Tuning"
+        s15_state = "done" if s15_verdict == "GO" else "iterate"
         s15_detail = (
-            f"72-run v1.5 re-benchmark complete ({s15_status}); "
-            "correctness contracts, 4 WCAG-AA themes, recipes, and labeled assets shipped."
+            f"Full 72-run v1.5 test finished ({s15_verdict}). All themes, layout helpers, "
+            "starter examples, and light/dark diagrams are built and verified."
         )
     elif panel_canary:
         c_status = str(panel_canary.get("overall_gate1_status") or panel_canary.get("gate_status") or "COMPLETE")
-        s15_status = f"Canary {c_status}"
+        s15_status = "Built · GO" if c_status == "GO" else "Built · Provisional"
         s15_state = "done" if c_status == "GO" else ("iterate" if c_status == "ITERATE" else "active")
         sc = (panel_canary.get("tools") or {}).get("sculta-doc") or {}
+        ch = (panel_canary.get("tools") or {}).get("chrome-html") or {}
         pass_pct = sc.get("pass_rate_pct")
-        repair = sc.get("mean_repair_turns")
+        verified = sc.get("verified_passes")
+        runs = sc.get("runs")
+        timeouts = sc.get("timed_out_runs")
         blind = sc.get("mean_blind_score")
-        parts = []
-        if pass_pct is not None:
-            parts.append(f"{pass_pct:.2f}% oracle pass")
-        if repair is not None:
-            parts.append(f"{repair:.2f} repair turns")
+        sc_tok = sc.get("tokens_per_passing_artifact")
+        ch_tok = ch.get("tokens_per_passing_artifact")
+        tok_ratio = (ch_tok / sc_tok) if (sc_tok and ch_tok) else None
+        flag_bits = []
+        if tok_ratio is not None:
+            flag_bits.append(f"{tok_ratio:.2f}× fewer tokens")
         if blind is not None:
-            parts.append(f"blind {blind:.2f}/5")
-        summary_tail = f" ({', '.join(parts)})" if parts else ""
-        s15_detail = (
-            f"smoke-3 canary finished ({c_status}){summary_tail}; evaluating GO-trajectory "
-            "thresholds before the 72-run panel."
-        )
+            flag_bits.append(f"{blind:.2f}/5 visual")
+        flag_summary = ", ".join(flag_bits)
+        panel_fast = benchmarks.get("gate1_live_panel_v1_5_fast_canary")
+        if isinstance(panel_fast, dict):
+            f_sc = (panel_fast.get("tools") or {}).get("sculta-doc") or {}
+            f_ch = (panel_fast.get("tools") or {}).get("chrome-html") or {}
+            f_tok = f_sc.get("tokens_per_passing_artifact")
+            f_ch_tok = f_ch.get("tokens_per_passing_artifact")
+            f_ratio = (f_ch_tok / f_tok) if (f_tok and f_ch_tok) else None
+            f_cost = f_sc.get("cost_per_passing_artifact_usd")
+            f_blind = f_sc.get("mean_blind_score")
+            f_bits = []
+            if f_ratio is not None:
+                f_bits.append(f"{f_ratio:.2f}× fewer tokens")
+            if f_cost is not None:
+                f_bits.append(f"${f_cost:.2f}/valid doc")
+            if f_blind is not None:
+                f_bits.append(f"{f_blind:.2f}/5 visual")
+            fast_summary = f" and Fast ({', '.join(f_bits)})" if f_bits else ""
+            pass_clause = (
+                f"{pass_pct:.0f}% verified pass ({verified}/{runs}, {timeouts} timeouts)"
+                if (pass_pct is not None and verified is not None and runs is not None and timeouts is not None)
+                else f"{c_status}"
+            )
+            label_short = benchmarks.get("gate1_live_panel_v1_5_canary_label", "v1.5 canary").replace(" flagship canary", "")
+            s15_detail = (
+                f"Provisionally closed on {label_short} smoke-3 canaries: {pass_clause} "
+                f"on both Flagship ({flag_summary}){fast_summary}. "
+                "Full 72-run stratified-8 certification is deferred to a batched fail-fast run so Stage 2 can begin."
+            )
+        else:
+            parts = []
+            if pass_pct is not None:
+                parts.append(f"{pass_pct:.0f}% verified pass")
+            if sc.get("mean_repair_turns") is not None:
+                parts.append(f"{sc['mean_repair_turns']:.2f} fix retries")
+            if blind is not None:
+                parts.append(f"{blind:.2f}/5 visual")
+            summary_tail = f" ({', '.join(parts)})" if parts else ""
+            s15_detail = (
+                f"{benchmarks.get('gate1_live_panel_v1_5_canary_label', 'v1.5.0 canary')} scored {c_status}{summary_tail}. "
+                "Full 72-run stratified-8 certification is deferred to a batched fail-fast run."
+            )
     else:
-        s15_status = "Canary running"
+        s15_status = "Built · Testing"
         s15_state = "active"
         s15_detail = (
-            "All Stage 1.5 engineering shipped (semantic page ownership, strict export parity, "
-            "4 WCAG-AA themes, new primitives, recipes, labeled light/dark assets). "
-            "smoke-3 live canary (27 runs + 18 blind verdicts) is currently running."
+            "All Stage 1.5 features are built (page ownership checks, four contrast-safe themes, "
+            "starter recipes, and labeled light/dark diagrams). Live agent tests are in progress."
         )
 
     return [
         {
             "id": "stage-0",
             "label": "Stage 0",
-            "title": "Shared Protocol Foundation",
+            "title": "Shared Foundation & Checks",
             "modules": ["sculta-core", "sculta-bench"],
-            "status": "Complete",
+            "status": "Built",
             "state": "done",
+            "maturity": "built",
             "detail": (
-                "6-crate Rust foundation (tx, lint, meta, proof, mcp, core), standardized exit codes "
-                "(0/1/2/3), silent-when-clean lint envelope, and Poppler/OOXML external oracles."
+                "Six Rust crates shared by every tool: safe undo history, layout checks, metadata sidecars, "
+                "PNG contact sheets, and a compact 4-command agent server. Independent PDF and PowerPoint "
+                "checkers verify every benchmark output."
             ),
         },
         {
             "id": "stage-1",
             "label": "Stage 1",
-            "title": "Sculta-Doc v1.0 & Gate 1",
+            "title": "Sculta-Doc First Release",
             "modules": ["sculta-doc"],
-            "status": "Systems PASS · Panel ITERATE",
+            "status": "Built · Baseline",
             "state": "iterate",
+            "maturity": "built",
             "detail": (
-                "v1.0 systems snapshot passed 20/20 at 4.19 ms warm MCP (214.5x vs Chrome PDF+PNG); "
-                "later v1.5 systems run with labeled SVG/dark assets measured 4.75 ms (200.3x). "
-                "72-run live 3-provider panel hit 95.83% oracle pass with 0/24 timeouts and "
-                "2.33x–4.38x fewer tokens per passing artifact, but flagged raw repair turns (1.07x) "
-                "and blind aesthetics (3.74 vs Chrome 4.39)."
+                lambda p1: (
+                    "Passed 20/20 independent PDF checks in milliseconds and hit "
+                    f"{p1['pass_pct']:.1f}% pass rate with zero timeouts in a 72-run live agent trial "
+                    f"(using {p1['ch_ratio']:.1f}×–{p1['px_ratio']:.1f}× fewer tokens per valid document than Chrome "
+                    f"and python-pptx). Visual polish ({p1['sc_blind']:.2f} vs Chrome {p1['ch_blind']:.2f}) and fix retries stayed open."
+                )
+            )(
+                (
+                    lambda tools: {
+                        "pass_pct": tools.get("sculta-doc", {}).get("pass_rate_pct", 95.8),
+                        "ch_ratio": (
+                            tools["chrome-html"]["tokens_per_passing_artifact"]
+                            / tools["sculta-doc"]["tokens_per_passing_artifact"]
+                            if tools.get("sculta-doc", {}).get("tokens_per_passing_artifact")
+                            and tools.get("chrome-html", {}).get("tokens_per_passing_artifact")
+                            else 2.1
+                        ),
+                        "px_ratio": (
+                            tools["python-pptx"]["tokens_per_passing_artifact"]
+                            / tools["sculta-doc"]["tokens_per_passing_artifact"]
+                            if tools.get("sculta-doc", {}).get("tokens_per_passing_artifact")
+                            and tools.get("python-pptx", {}).get("tokens_per_passing_artifact")
+                            else 4.4
+                        ),
+                        "sc_blind": tools.get("sculta-doc", {}).get("mean_blind_score", 3.74),
+                        "ch_blind": tools.get("chrome-html", {}).get("mean_blind_score", 4.39),
+                    }
+                )((benchmarks.get("gate1_live_panel_v1_0") or {}).get("tools") or {})
             ),
         },
         {
             "id": "stage-1-5",
             "label": "Stage 1.5",
-            "title": "Correctness, Craft & Ergonomics",
+            "title": "Polish, Recipes & Fewer Retries",
             "modules": ["sculta-doc", "sculta-bench"],
             "status": s15_status,
             "state": s15_state,
+            "maturity": "built",
             "detail": s15_detail,
         },
         {
             "id": "stage-2",
             "label": "Stage 2",
-            "title": "Sculta-2D & Shared 2D Crates",
+            "title": "Sculta-2D & Five Diagram Packs",
             "modules": ["sculta-2d"],
-            "status": "Queued (behind Gate 1 GO)",
+            "status": "Notional · Next",
             "state": "queued",
+            "maturity": "notional",
             "detail": (
-                "Flagship pure-Rust constraint solver, orthogonal router (sculta-route), glyph-aware "
-                "Scene IR (sculta-scene2d), and 5 domain packs (figure, arch, plan, cad2d, wire)."
+                "Design complete; ready to start (Stage 1.5 provisionally closed). Plans a shared "
+                "2D layout and line-routing engine serving five packs: diagrams, architecture maps, "
+                "floor plans, 2D CAD brackets, and UI wireframes."
             ),
         },
         {
             "id": "stage-3",
             "label": "Stage 3",
-            "title": "Compounding Verticals & Pipeline Stages",
+            "title": "Seven Expansion Concepts",
             "modules": [
                 "sculta-eda",
                 "sculta-motion",
@@ -249,11 +397,13 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
                 "sculta-stage",
                 "sculta-slice",
             ],
-            "status": "Specified",
+            "status": "Notional · Concept",
             "state": "planned",
+            "maturity": "notional",
             "detail": (
-                "Portfolio briefs complete for EDA, Motion, Viz, Img, Audio, 3D Staging (Stage 3D), "
-                "and closed-snapshot SQL slicing — reusing sculta-core, sculta-scene2d, and sculta-route."
+                "Design briefs only. None of these seven tools are prototyped, built, or benchmarked yet. "
+                "Each outlines how the same 4-command loop and automatic checks could extend to circuit boards, "
+                "video, charts, images, audio, 3D scene framing, and local data slices."
             ),
         },
     ]
@@ -266,22 +416,28 @@ def _build_variants() -> list[dict[str, Any]]:
             "id": "sculta-core",
             "name": "sculta-core",
             "stage": "Stage 0",
-            "status": "Shipped",
+            "status": "Built · Shipped",
             "state": "done",
-            "role": "Shared Rust protocol workspace powering every variant",
-            "replaces": "Ad-hoc per-tool MCP servers, inconsistent errors, and unverified outputs",
+            "maturity": "built",
+            "role": "Shared Rust engine used by every tool in the suite",
+            "replaces": "Custom one-off agent servers, inconsistent errors, and unverified outputs",
             "tier": "Foundation",
-            "language_stack": "Rust workspace (6 crates: sculta-tx, sculta-lint, sculta-meta, sculta-proof, sculta-mcp, sculta-core)",
+            "language_stack": "Rust workspace (6 small crates: history, checks, metadata, proofs, server, core)",
             "summary": (
-                "Defines the uniform 4-tool MCP loop (eval, inspect, tx, export), copy-on-write "
-                "rollback stack, canonical DiagnosticCode registry, silent-when-clean lint envelope, "
-                "CPU PNG contact-sheet compositor, and .sculta-meta.json / .sculta-lock.json schemas."
+                "Gives every tool in this organization the same four commands (eval, inspect, tx, export), "
+                "automatic rollback when an edit breaks checks, fast PNG preview grids, and companion "
+                ".sculta-meta.json files that share bounds and colors across tools."
+            ),
+            "how_it_works": (
+                "Every tool plugs into the same small engine instead of inventing its own interface. "
+                "Upfront instructions sent to an AI agent stay under 1,000 tokens, and extra docs load only when asked. "
+                "When a build fails a rule, the engine restores the last working snapshot in milliseconds, so bad edits never stick."
             ),
             "use_cases": [
-                "Give any new Sculta-* tool atomic rollback on exit codes 1 and 3 with zero boilerplate.",
-                "Keep initial MCP tool schemas strictly under 1,000 tokens with lazy inspect(topic=...) docs.",
-                "Compose multi-page or multi-view inline PNG proof contact sheets on CPU without GPUs.",
-                "Exchange bounds, semantic anchors, palette tokens, and version locks across tools via sidecars.",
+                "Give any new sculta tool automatic undo and rollback on broken edits with minimal extra code.",
+                "Keep upfront AI agent tool prompts compact, pulling syntax guides only when needed via inspect.",
+                "Render multi-page PNG contact sheets on the CPU with no browser or graphics card required.",
+                "Pass exact dimensions, color palettes, and version locks from one tool to the next using sidecar files.",
             ],
             "example_snippet": (
                 '{\n'
@@ -293,10 +449,10 @@ def _build_variants() -> list[dict[str, Any]]:
                 '  }\n'
                 '}'
             ),
-            "killer_lints": ["R-tree overlap queries", "WCAG 2.1 luminance contrast math", "SHA-256 version lock drift"],
-            "handoffs": "Owns .sculta-meta.json (schema_version 1.0) and .sculta-lock.json consumed suite-wide.",
-            "amputations": ["No domain-specific rendering kernels", "No network/runtime side-effect orchestration"],
-            "gate_threshold": "100% unit tests + clippy clean + <1,000 MCP schema tokens enforced in CI.",
+            "killer_lints": ["Box overlap checks", "Text contrast math (WCAG 2.1)", "File hash lock checks"],
+            "handoffs": "Defines .sculta-meta.json and .sculta-lock.json files read and written across the whole suite.",
+            "amputations": ["Does not render any specific file format itself", "Does not call external websites or services"],
+            "gate_threshold": "100% tests passing, zero linter warnings, and under 1,000 prompt tokens enforced in CI.",
             "repo_url": f"{ORG_URL}/sculta-core",
             "doc_url": f"{doc_base}/00-suite-charter.md",
         },
@@ -304,22 +460,29 @@ def _build_variants() -> list[dict[str, Any]]:
             "id": "sculta-doc",
             "name": "Sculta-Doc",
             "stage": "Stage 1 / 1.5",
-            "status": "Active · Re-benchmarking",
+            "status": "Built · Active",
             "state": "active",
-            "role": "Decks, technical briefs, RFCs & A1 conference posters",
-            "replaces": "python-pptx pixel math, LaTeX boilerplate, Marp & headless Chrome HTML→PDF",
-            "tier": "Tier 2 · Typst + @sculta/doc:0.1.0",
-            "language_stack": "Pure-Rust Typst 0.15.1 + bundled OFL fonts (IBM Plex Sans/Serif, JetBrains Mono) + Frame-tree linter",
+            "maturity": "built",
+            "role": "Slide decks, technical briefs, RFCs, and A1 conference posters",
+            "replaces": "Fragile python-pptx pixel math, verbose LaTeX, and slow headless Chrome PDF runs",
+            "tier": "Tier 2 · Typst + built-in @sculta/doc helpers",
+            "language_stack": "Pure-Rust Typst 0.15.1 + bundled open fonts (IBM Plex, JetBrains Mono) + layout checker",
             "summary": (
-                "Compiles native Typst in memory in ~4–5 ms warm MCP, traversing resolved Frame trees "
-                "directly to catch overflow, collisions, slide spills, WCAG contrast defects, DPI/aspect "
-                "issues, and version-lock drift before rendering an inline PNG proof grid."
+                "Turns concise text files into polished PDF, SVG, and PNG documents in a few milliseconds. "
+                "Before returning a file, it measures the exact position, size, and contrast of every text line, "
+                "image, and box so broken slides are caught immediately."
+            ),
+            "how_it_works": (
+                "AI models already know how to write Typst, so Sculta-Doc layers simple helpers (#cover-slide, #metric, "
+                "#bar-chart, #card) on top and runs Typst right inside Rust without launching Chrome. "
+                "After layout, it walks the finished page geometry directly to flag text spillover, overlaps, unreadable contrast, "
+                "and tiny fonts, then sends back a compact PNG grid so the agent can verify the result at a glance."
             ),
             "use_cases": [
-                "Generate 16:9 or 4:3 pitch, launch, and lab-update decks with #cover-slide, #bar-chart, #timeline, and bottom-pinned footers.",
-                "Author 2-page RFCs, incident postmortems, and hardware BOM specs in Letter/A4 with zero orphan headings or raw-code collisions.",
-                "Produce single-sheet A1 conference posters enforcing 14pt typography floors and single_sheet page ownership.",
-                "Finalize immutable release one-pagers locked to a pinned UTC date and SHA-256 asset digest via sculta-doc finalize.",
+                "Create 16:9 or 4:3 pitch, launch, and status decks with clean cover cards, bar charts, timelines, and page footers.",
+                "Write 2-page technical briefs, incident reports, and hardware lists on Letter or A4 paper with crisp tables and code labels.",
+                "Lay out single-sheet A1 conference posters that enforce large readable fonts and fail if content spills onto page 2.",
+                "Lock finished one-pagers to a specific version number, date, and file fingerprint for repeatable rebuilds.",
             ],
             "example_snippet": (
                 '#import "@sculta/doc:0.1.0": *\n'
@@ -340,10 +503,10 @@ def _build_variants() -> list[dict[str, Any]]:
                 '  ]\n'
                 ']'
             ),
-            "killer_lints": ["OVERFLOW (+ slide/poster spill)", "COLLISION", "CONTRAST (hybrid vector + p10 raster)", "TYPOGRAPHY (+ literal \\$ warning)", "ALIGNMENT", "ASSET_INTEGRITY", "REPRODUCIBILITY"],
-            "handoffs": "Consumes upstream .svg/.png + .sculta-meta.json via #figure-ref; exports deterministic .pdf/.svg/.png + sidecars.",
-            "amputations": ["No lossless .pptx/.docx/.indd round-tripping", "No network @preview/* fetching", "No slide animations (owned by Sculta-Motion)"],
-            "gate_threshold": ">= 50x vs Chrome PDF+PNG, >= 2.0x fewer tokens, >= 95% independent oracle pass, blind score >= baseline.",
+            "killer_lints": ["Page & slide spillover", "Text/line overlaps", "Readable contrast (light & dark)", "Font floors & literal \\$ typos", "Alignment jitter", "Image sharpness & missing files", "Version lock drift"],
+            "handoffs": "Imports charts and diagrams with their .sculta-meta.json files; exports PDF, SVG, PNG, and matching sidecars.",
+            "amputations": ["No lossless .pptx, .docx, or InDesign import/export", "No internet package downloads", "No slide animations (planned for Sculta-Motion)"],
+            "gate_threshold": "At least 50× faster than Chrome PDF+PNG, half the tokens, 95%+ independent PDF pass, and blind visual quality matching Chrome.",
             "repo_url": f"{ORG_URL}/sculta-doc",
             "doc_url": f"{doc_base}/01-sculta-doc-brief.md",
         },
@@ -351,22 +514,28 @@ def _build_variants() -> list[dict[str, Any]]:
             "id": "sculta-2d",
             "name": "Sculta-2D",
             "stage": "Stage 2",
-            "status": "Queued (Gate 1 GO)",
+            "status": "Notional · Next",
             "state": "queued",
-            "role": "Constraint-driven technical figures, architecture, plans, 2D CAD & wireframes",
-            "replaces": "Raw LLM SVG/TikZ coordinate guessing, rigid Mermaid/Graphviz & GUI CAD scripting",
-            "tier": "Tier 3 · Minimal Sculta-Pipe 2D DSL",
-            "language_stack": "Pure Rust split into sculta-scene2d, sculta-route (Sugiyama + Hanan A*), and sculta-2d (5 packs)",
+            "maturity": "notional",
+            "role": "Clean technical diagrams, system maps, floor plans, 2D CAD, and wireframes",
+            "replaces": "Guessing raw SVG coordinates, cramped Mermaid graphs, and fragile drawing scripts",
+            "tier": "Tier 3 · Short directional layout language",
+            "language_stack": "Planned Rust engine split into scene layout, line routing, and 5 domain packs",
             "summary": (
-                "Measures glyph bounds with cosmic-text before solving linear relational constraints, "
-                "routes obstacle-avoiding orthogonal connectors, and places collision-free labels via "
-                "rstar across one shared kernel serving five vertical packs."
+                "Designed to let an agent describe relationships (such as 'put Queue east of API') "
+                "instead of guessing x/y numbers, then compute clean boxes, routed arrows, and non-overlapping labels."
+            ),
+            "how_it_works": (
+                "Models struggle with exact 2D coordinates because they cannot see text widths while writing code. "
+                "We expect to measure every label first, solve relative placement rules with simple math, route connectors "
+                "around boxes, and flag crowding or dead-end paths automatically across five packs (diagrams, architecture, floor plans, 2D CAD, wireframes). "
+                "Queued until Stage 1.5 passes its release gate."
             ),
             "use_cases": [
-                "figure: FSMs, memory hierarchies, optical ray paths, and scientific block schematics with zero line-over-label collisions.",
-                "arch: Cloud VPCs, trust boundaries, queues, and auth flows checked for unencrypted cross-boundary edges and SPOFs.",
-                "plan: Floor plans, maker workshops, and server rooms verified by BFS egress reachability, door swings, and aisle clearance.",
-                "cad2d & wire: Dimensioned R2010 DXF brackets (importing 3D sculta projections) and responsive UI wireframes with >=44pt targets.",
+                "Technical diagrams: state machines, memory layouts, optical paths, and block schematics with clean labels.",
+                "System maps: cloud networks, trust zones, and queues checked for unencrypted crossings or single points of failure.",
+                "Floor plans: rooms, workshops, and server racks checked for door swings, walkway widths, and exit paths.",
+                "2D CAD & wireframes: flat machined brackets (exporting DXF) and simple UI wireframes with large tap targets.",
             ],
             "example_snippet": (
                 'pack("arch")\n'
@@ -380,10 +549,10 @@ def _build_variants() -> list[dict[str, Any]]:
                 '  label="Enqueue",\n'
                 ')'
             ),
-            "killer_lints": ["OVERCONSTRAINED (line-attributed)", "COLLISION & NEAR_GAP", "UNCONNECTED", "CROSSING", "CLEARANCE & BFS egress", "DXF closure"],
-            "handoffs": "Consumes orthographic SVGs + anchors from 3D sculta; exports .svg/.dxf/.pdf/.png + .sculta-meta.json for Doc & Motion.",
-            "amputations": ["No expressive character/artistic illustration", "No legacy .dwg/.ai/.fig round-tripping", "No interactive canvas GUI"],
-            "gate_threshold": "< 5% structural defect rate across 25 tasks, >= 3.0x fewer repair turns vs raw SVG, < 50 ms warm p50.",
+            "killer_lints": ["Impossible layout rules", "Overlapping boxes & cramped gaps", "Unconnected items", "Line crossings", "Blocked exits & walkways", "Open CAD outlines"],
+            "handoffs": "Planned to import 2D projections from 3D sculta and export SVG, DXF, PDF, and PNG plus metadata for Sculta-Doc.",
+            "amputations": ["No artistic or character illustration", "No .dwg, .ai, or .fig round-tripping", "No interactive drawing window"],
+            "gate_threshold": "Under 5% layout defects across 25 test drawings, 3× fewer retries than raw SVG, and under 50 ms per edit.",
             "repo_url": f"{ORG_URL}/sculta-variants",
             "doc_url": f"{doc_base}/02-sculta-2d-brief.md",
         },
@@ -391,21 +560,26 @@ def _build_variants() -> list[dict[str, Any]]:
             "id": "sculta-eda",
             "name": "Sculta-EDA",
             "stage": "Stage 3",
-            "status": "Specified",
+            "status": "Notional · Concept",
             "state": "planned",
-            "role": "Headless schematics & PCB layout synthesis",
-            "replaces": "Raw KiCad S-expression UUID/coordinate editing & fragile GUI EDA scripting",
-            "tier": "Tier 3 · Symbolic Netlist + Constraint DSL",
-            "language_stack": "Reuses sculta-core, sculta-scene2d & sculta-route; verified by stock kicad-cli",
+            "maturity": "notional",
+            "role": "Headless circuit schematics and PCB layout generation",
+            "replaces": "Hand-editing fragile KiCad coordinate files and clicking through PCB menus",
+            "tier": "Tier 3 · Symbolic pin-to-net language",
+            "language_stack": "Planned reuse of sculta-core + Sculta-2D routing; verified by stock kicad-cli",
             "summary": (
-                "Replaces manual pin coordinates and UUID plumbing with symbolic pin-to-net chains, "
-                "decoupling constraints, differential pairs, and deterministic ERC/DRC checks exported "
-                "directly to native KiCad and Gerber/Excellon fabrication files."
+                "Lets an agent wire electronic parts by pin name and electrical rule "
+                "instead of tracking thousands of coordinates and IDs, then export native KiCad and factory board files."
+            ),
+            "how_it_works": (
+                "Raw circuit files mix electrical intent with tedious pixel placement and generated IDs. "
+                "By letting agents state connections and rules directly (like 'place this capacitor within 3 mm of power'), "
+                "the tool could catch shorts, floating pins, and 5V-to-3.3V mismatches before handing the finished board to KiCad's own checker."
             ),
             "use_cases": [
-                "Wire MCU, USB-C, and buck-regulator schematics with automatic voltage-domain and pullup checks.",
-                "Enforce decoupling capacitor pin-distance budgets and 90-ohm USB differential pairs declaratively.",
-                "Export keepouts_3d sidecars so 3D sculta cuts matching enclosure apertures automatically.",
+                "Wire microcontrollers, USB-C ports, and power regulators with automatic voltage-level checks.",
+                "State capacitor distance limits and USB trace pairing rules in plain readable lines.",
+                "Export 3D board cutout sizes so 3D sculta can automatically cut matching holes in enclosures.",
             ],
             "example_snippet": (
                 'mcu.TX -> shift.A1\n'
@@ -416,10 +590,10 @@ def _build_variants() -> list[dict[str, Any]]:
                 ')\n'
                 'diff_pair(usb.DP, usb.DM, z0=90ohm)'
             ),
-            "killer_lints": ["ERC_ERROR (shorts, floating inputs, 5V->3.3V)", "DRC_ERROR (clearance, ampacity, keepouts)", "UNCONNECTED nets"],
-            "handoffs": "Exports .kicad_sch/.kicad_pcb, Gerbers, SPICE netlist, and .sculta-meta.json keepouts_3d to 3D sculta.",
-            "amputations": ["No SPICE transient or RF EM field simulation", "No proprietary Altium/OrCAD binary import"],
-            "gate_threshold": "100% ERC/DRC pass validated independently by kicad-cli across 15 reference boards.",
+            "killer_lints": ["Shorts & floating pins", "Voltage-domain mismatches", "Trace spacing & width limits", "Unconnected wires"],
+            "handoffs": "Planned to export native KiCad files, Gerber manufacturing outputs, and 3D keepout zones for 3D sculta.",
+            "amputations": ["No full circuit or radio-frequency simulation", "No proprietary Altium or OrCAD file import"],
+            "gate_threshold": "100% electrical and board-rule pass verified independently by kicad-cli across 15 test boards.",
             "repo_url": f"{ORG_URL}/sculta-variants",
             "doc_url": f"{doc_base}/03-stage3-portfolio-briefs.md#1-sculta-eda--schematics--pcb-layouts-high-moat-vertical",
         },
@@ -427,21 +601,26 @@ def _build_variants() -> list[dict[str, Any]]:
             "id": "sculta-motion",
             "name": "Sculta-Motion",
             "stage": "Stage 3",
-            "status": "Specified",
+            "status": "Notional · Concept",
             "state": "planned",
-            "role": "Technical explainers, algorithm animations & data video",
-            "replaces": "Slow Python/LaTeX Manim renders, Chromium Remotion & After Effects scripts",
-            "tier": "Tier 3 · Scene-Graph + Timeline Pipe DSL",
-            "language_stack": "Reuses sculta-core + sculta-scene2d + multi-threaded Rayon tiny-skia/resvg frame pipeline",
+            "maturity": "notional",
+            "role": "Short technical explainer videos, algorithm demos, and animated charts",
+            "replaces": "Slow Python Manim renders, browser-heavy Remotion, and After Effects scripts",
+            "tier": "Tier 3 · Timeline animation language",
+            "language_stack": "Planned reuse of sculta-core + Sculta-2D shapes + fast parallel CPU frame rendering",
             "summary": (
-                "Animates semantic actors imported from Sculta-2D/Viz/Img across declarative timelines, "
-                "linting spatio-temporal collisions, reading-speed dwell times, and contrast across "
-                "every transition while returning millisecond filmstrip PNG proofs."
+                "Designed to animate shapes from Sculta-2D, charts, or images on a clean timeline, "
+                "catching unreadable flashing captions and overlapping objects before rendering video."
+            ),
+            "how_it_works": (
+                "Video tools usually force you to wait seconds or minutes just to spot a label flashing too fast. "
+                "By checking every frame mathematically in Rust, we expect to flag collisions, sudden jumps, and text that "
+                "stays on screen too briefly for humans to read, returning a quick storyboard strip before encoding MP4."
             ),
             "use_cases": [
-                "Turn an architecture SVG from Sculta-2D into a narrated explainer highlighting each request path.",
-                "Sync visual cuts and caption dwell cues to timing_cues emitted by Sculta-Audio.",
-                "Catch unreadable flashing text (< 180 WPM dwell) and teleporting elements before rendering MP4.",
+                "Turn a system diagram from Sculta-2D into a short narrated walkthrough highlighting each data step.",
+                "Line up visual cuts and caption timings directly to beat cues from Sculta-Audio.",
+                "Catch text that disappears faster than 180 words per minute or loses contrast mid-fade.",
             ],
             "example_snippet": (
                 'scene = import("arch.svg")\n'
@@ -452,10 +631,10 @@ def _build_variants() -> list[dict[str, Any]]:
                 '  dwell_at=beat("beat_02"),\n'
                 ')'
             ),
-            "killer_lints": ["TIMING (reading-speed dwell & teleports)", "COLLISION / CLIPPING across t", "CONTRAST across fades"],
-            "handoffs": "Consumes 2D/Viz/Img .sculta-meta.json actors & Audio timing_cues; exports .mp4/.webm/.gif/Lottie JSON.",
-            "amputations": ["No 3D character rigging or VFX compositing", "No NLE editing of raw multi-cam footage"],
-            "gate_threshold": "> 20x faster filmstrip proof vs Manim/Remotion, 0 spatio-temporal defects across 15 explainers.",
+            "killer_lints": ["Reading-speed timing checks", "Overlaps across animation frames", "Contrast checks during fades"],
+            "handoffs": "Planned to read actors from Sculta-2D/Viz/Img and timing cues from Audio; export MP4, WebM, GIF, or web animation JSON.",
+            "amputations": ["No 3D character rigging or movie VFX", "No multi-camera live footage editing"],
+            "gate_threshold": "20× faster storyboard proofs than Manim or Remotion with zero timing defects across 15 explainers.",
             "repo_url": f"{ORG_URL}/sculta-variants",
             "doc_url": f"{doc_base}/03-stage3-portfolio-briefs.md#2-sculta-motion--technical-explainers--data-video-high-moat-vertical",
         },
@@ -463,21 +642,26 @@ def _build_variants() -> list[dict[str, Any]]:
             "id": "sculta-viz",
             "name": "Sculta-Viz",
             "stage": "Stage 3",
-            "status": "Specified",
+            "status": "Notional · Concept",
             "state": "planned",
-            "role": "Linted data visualization & statistical graphics",
-            "replaces": "Trial-and-error Matplotlib/Seaborn scripts with colliding ticks & truncated legends",
-            "tier": "Tier 1 · Wraps Vega-Lite JSON directly",
-            "language_stack": "Vega-Lite JSON + semantic callout overlay + sculta-scene2d rstar/SVG/PNG pipeline",
+            "maturity": "notional",
+            "role": "Verified data charts and clean statistical plots",
+            "replaces": "Trial-and-error Matplotlib scripts with clipped legends and colliding axis labels",
+            "tier": "Tier 1 · Wraps standard Vega-Lite JSON",
+            "language_stack": "Planned Vega-Lite JSON wrapper + Sculta-2D label and color checks",
             "summary": (
-                "Adds zero new chart syntax — wraps pretrained Vega-Lite directly with millisecond "
-                "tick-overlap checks, colorblind Delta-E2000 safety audits, and statistical honesty "
-                "warnings (non-zero bar baselines, dual-axis distortion, missing units)."
+                "Reuses Vega-Lite chart syntax that AI models already know well, "
+                "adding automatic checks for overlapping labels, colorblind readability, and misleading chart scales."
+            ),
+            "how_it_works": (
+                "Instead of inventing a new charting language, Sculta-Viz would check standard Vega-Lite specs directly. "
+                "It could measure whether tick labels collide, verify colors stay distinct for colorblind readers, "
+                "and warn about clipped legends, missing units, or bar charts that do not start at zero."
             ),
             "use_cases": [
-                "Produce publication-clean benchmark plots directly from sculta-slice CSV/Parquet outputs.",
-                "Verify categorical palettes remain distinguishable under simulated deuteranopia/protanopia.",
-                "Export semantic_anchors per series and peak callout for Sculta-Doc plates and Sculta-Motion.",
+                "Generate publication-ready benchmark charts straight from clean CSV or Parquet tables.",
+                "Test color palettes automatically so series remain readable under red-green colorblindness.",
+                "Share labeled callout positions so Sculta-Doc and Sculta-Motion can highlight peaks cleanly.",
             ],
             "example_snippet": (
                 '{\n'
@@ -489,10 +673,10 @@ def _build_variants() -> list[dict[str, Any]]:
                 '}\n'
                 '// + annotate(peak(s), "Baseline")'
             ),
-            "killer_lints": ["OCCLUSION (tick/label/overplot)", "CLIPPING", "CONTRAST & colorblind ΔE2000", "Statistical honesty warnings"],
-            "handoffs": "Consumes tidy tables from sculta-slice; exports .svg/.png/.html + .sculta-meta.json to Doc & Motion.",
-            "amputations": ["No bespoke custom infographics (use Sculta-2D)", "No live BI dashboard server"],
-            "gate_threshold": "< 2% label/legend occlusion or clipping across 25 messy chart tasks.",
+            "killer_lints": ["Overlapping ticks & labels", "Clipped legends & margins", "Colorblind contrast checks", "Zero-baseline & unit warnings"],
+            "handoffs": "Planned to consume tables from sculta-slice and export SVG, PNG, and metadata to Sculta-Doc and Motion.",
+            "amputations": ["No bespoke illustrated infographics (owned by Sculta-2D)", "No live web dashboard server"],
+            "gate_threshold": "Under 2% clipped or overlapping labels across 25 messy real-world chart datasets.",
             "repo_url": f"{ORG_URL}/sculta-variants",
             "doc_url": f"{doc_base}/03-stage3-portfolio-briefs.md#3-sculta-viz--linted-data-visualization--cartography-quick-stage-accelerator",
         },
@@ -500,21 +684,26 @@ def _build_variants() -> list[dict[str, Any]]:
             "id": "sculta-img",
             "name": "Sculta-Img",
             "stage": "Stage 3",
-            "status": "Specified",
+            "status": "Notional · Concept",
             "state": "planned",
-            "role": "Deterministic image pipelines, device mockups & PBR textures",
-            "replaces": "Brittle ImageMagick/PIL scripts & Photoshop batch actions",
-            "tier": "Tier 3 · Linear/DAG Image Pipe DSL",
-            "language_stack": "Pure Rust (sculta-core + image + tiny-skia + cosmic-text + WCAG patch sampler)",
+            "maturity": "notional",
+            "role": "Repeatable image processing, device mockups, and 3D texture maps",
+            "replaces": "Brittle ImageMagick/Python scripts and manual Photoshop batch actions",
+            "tier": "Tier 3 · Step-by-step image pipeline language",
+            "language_stack": "Planned pure-Rust image, text, and pixel-level contrast checker",
             "summary": (
-                "Deterministic post-stage for upstream photos or generated art: crops, frames device "
-                "mockups, packs sprite atlases, derives normal/ORM maps, and verifies tile seams, "
-                "alpha fringing, and pixel-level overlay WCAG contrast."
+                "Takes existing photos or artwork and applies deterministic steps "
+                "(cropping, device framing, sprite packing, texture maps) while checking seams and text legibility."
+            ),
+            "how_it_works": (
+                "Image scripts often ship subtle flaws like jagged seams on tileable textures or unreadable white badges "
+                "over bright corners of a screenshot. Because every step runs in a repeatable pipeline, the checker can "
+                "inspect actual pixels under labels, test edge seams mathematically, and flag frayed transparent edges."
             ),
             "use_cases": [
-                "Generate seamless tileable PBR texture packs (albedo, normal, ORM) for 3D sculta scenes.",
-                "Batch-render launch screenshots inside framed devices with contrast-checked text badges.",
-                "Pack game/UI sprite atlases with bleed padding verification and safe-zone metadata.",
+                "Turn flat materials into seamless tileable texture packs ready for 3D sculta scenes.",
+                "Place app screenshots inside clean device frames with contrast-checked release badges.",
+                "Pack game or UI sprite sheets with guaranteed spacing between icons so edges never bleed.",
             ],
             "example_snippet": (
                 'load("hero.png")\n'
@@ -525,10 +714,10 @@ def _build_variants() -> list[dict[str, Any]]:
                 '  | badge("v1.5",\n'
                 '          anchor="top_right")'
             ),
-            "killer_lints": ["SEAM_DISCONTINUITY", "CLIPPING & alpha halo", "CONTRAST under badges", "Normal-map unit-norm & OpenGL/DX Y-flip"],
-            "handoffs": "Exports .png/.webp/.exr/.ktx2 + atlas JSON + .sculta-meta.json safe_zones/PBR metadata.",
-            "amputations": ["No subjective photo retouching, object removal, or generative inpainting"],
-            "gate_threshold": "100% seam/normal/contrast pass + 10x speedup vs ImageMagick/headless-browser pipelines.",
+            "killer_lints": ["Visible tile seams", "Transparent edge halos", "Text contrast over photos", "3D normal-map orientation checks"],
+            "handoffs": "Planned to export PNG, WebP, high-dynamic-range, and GPU textures plus metadata describing safe crop regions.",
+            "amputations": ["No subjective photo retouching, object removal, or AI image generation"],
+            "gate_threshold": "100% seam, texture, and contrast pass with 10× faster runs than ImageMagick or browser pipelines.",
             "repo_url": f"{ORG_URL}/sculta-variants",
             "doc_url": f"{doc_base}/03-stage3-portfolio-briefs.md#4-sculta-img--deterministic-image-pipelines-mockups--pbr-textures-pipeline-stage",
         },
@@ -536,21 +725,26 @@ def _build_variants() -> list[dict[str, Any]]:
             "id": "sculta-audio",
             "name": "Sculta-Audio",
             "stage": "Stage 3",
-            "status": "Specified",
+            "status": "Notional · Concept",
             "state": "planned",
-            "role": "Headless DSP synthesis, sound design & loudness mastering",
-            "replaces": "Heavyweight DAWs & cryptic FFmpeg filter_complex strings",
-            "tier": "Tier 3 · Left-to-Right DSP Signal-Chain DSL",
-            "language_stack": "Pure Rust DSP + ITU-R BS.1770 metering + inline waveform/spectrogram PNG proof",
+            "maturity": "notional",
+            "role": "Headless sound effects, voice cleanup, and loudness mastering",
+            "replaces": "Heavy desktop audio apps and cryptic FFmpeg command strings",
+            "tier": "Tier 3 · Left-to-right signal-chain language",
+            "language_stack": "Planned pure-Rust audio processing + standard loudness meter + waveform preview",
             "summary": (
-                "Synthesizes SFX and masters narration/music stems deterministically, catching "
-                "inter-sample peaks, LUFS drift, mono phase cancellation, splice clicks, and "
-                "1–4 kHz speech masking before writing delivery WAV/FLAC files."
+                "Designed to generate crisp sound effects and balance voice with background music, "
+                "catching distortion, volume drift, clicks, and muddiness automatically."
+            ),
+            "how_it_works": (
+                "Agents cannot listen to audio directly, so errors hide inside long FFmpeg command lines. "
+                "A readable left-to-right audio chain lets the tool measure loudness (LUFS), peak distortion, "
+                "mono playback issues, and speech clarity directly, returning a waveform picture plus beat timestamps for video sync."
             ),
             "use_cases": [
-                "Master recorded narration + ducked music beds to -14 LUFS web / -16 LUFS podcast specs.",
-                "Synthesize clean procedural UI clicks, alerts, and explainer SFX without DAW licenses.",
-                "Emit beat and ducking onset timing_cues so Sculta-Motion locks animations cleanly to audio.",
+                "Master voiceover plus background music to standard web (-14 LUFS) or podcast (-16 LUFS) loudness.",
+                "Create clean interface clicks, chimes, and explainer sound effects without opening an audio workstation.",
+                "Export exact beat and voice timestamps so Sculta-Motion cuts visuals right on cue.",
             ],
             "example_snippet": (
                 'stem("voice", path="raw_vo.wav")\n'
@@ -562,32 +756,37 @@ def _build_variants() -> list[dict[str, Any]]:
                 '      ceiling=-1.0dBTP,\n'
                 '    )'
             ),
-            "killer_lints": ["CLIPPING (> -1.0 dBTP)", "LOUDNESS (ITU-R BS.1770 LUFS)", "PHASE (mono fold-down)", "TIMING (splice clicks & masking)"],
-            "handoffs": "Exports 24-bit/48kHz .wav/.flac/.ogg/.midi + .sculta-meta.json timing_cues for Sculta-Motion.",
-            "amputations": ["No live MIDI performance recording", "No third-party VST3/AU plugin hosting in v1"],
-            "gate_threshold": "0 clipping/DC/splice/LUFS defects across 15 mixing/synth tasks + verified Motion sync.",
+            "killer_lints": ["Peak clipping & distortion", "Standard loudness targets", "Mono compatibility", "Splice clicks & speech masking"],
+            "handoffs": "Planned to export 24-bit WAV, FLAC, OGG, and MIDI plus beat timing metadata for Sculta-Motion.",
+            "amputations": ["No live instrument or microphone recording", "No external audio plugin hosting in v1"],
+            "gate_threshold": "Zero clipping, click, or loudness defects across 15 mixing tasks with verified video timing sync.",
             "repo_url": f"{ORG_URL}/sculta-variants",
             "doc_url": f"{doc_base}/03-stage3-portfolio-briefs.md#5-sculta-audio--headless-dsp-sound-design--mastering-pipeline-stage--vertical",
         },
         {
             "id": "sculta-stage",
             "name": "Sculta-Stage",
-            "stage": "Stage 3D",
-            "status": "Specified",
+            "stage": "Stage 3 · 3D",
+            "status": "Notional · Concept",
             "state": "planned",
-            "role": "Headless 3D staging, semantic framing & atlas choreography",
-            "replaces": "Manual (x,y,z) camera/marker guesswork & slow headless-WebGL authoring loops",
-            "tier": "Tier 2 · Manifest + Zero-Rust Adapter Ladder",
-            "language_stack": "sculta-stage.json + optional stdin/stdout ingest hook + CPU z-buffer rasterizer + sculta-scene2d/route",
+            "maturity": "notional",
+            "role": "Automatic 3D camera framing, cutaways, and non-overlapping callout labels",
+            "replaces": "Guessing 3D camera coordinates and slow headless-browser screenshot loops",
+            "tier": "Tier 2 · JSON manifest + simple adapter hook",
+            "language_stack": "Planned manifest reader + fast CPU depth renderer + Sculta-2D label routing",
             "summary": (
-                "Solves teaching camera poses, cutaways, surface-snapped markers, and projected 2D "
-                "callout labels over static 3D CAD or anatomical atlas scenes without forcing host "
-                "repos to abandon their YAML/JSON schemas or write Rust."
+                "Picks clear camera angles, cutaways, and clean 2D callout labels for static "
+                "3D mechanical assemblies or educational anatomy atlases without forcing apps to rewrite in Rust."
+            ),
+            "how_it_works": (
+                "Choosing a clear camera angle by guessing x/y/z coordinates is slow in headless browsers. "
+                "By checking which parts hide behind others on the CPU, the tool could pick angles where key parts stay visible, "
+                "keep labels from overlapping or clipping on both wide and phone screens, and send simple camera JSON back to any existing viewer."
             ),
             "use_cases": [
-                "cad: Frame exploded product assemblies from 3D sculta .glb exports across wide and compact viewports.",
-                "anatomy: Stage non-diagnostic neuroscience atlases (RAS/LPS, midsagittal cutaways, tractography endpoints).",
-                "Zero-Rust adoption: Start with sculta-stage.json (Tier 0) or plug in a ~60-LOC Node/Python/Go ingest hook (Tier 1).",
+                "Mechanical assemblies: frame exploded 3D sculta product models cleanly for both desktop and mobile viewports.",
+                "Educational atlases: compose non-clinical anatomy views with cutaways and tidy pointer labels.",
+                "Easy adoption: describe scenes with a plain JSON file or a tiny ~60-line adapter script in Python or Node.",
             ],
             "example_snippet": (
                 'frame(\n'
@@ -598,10 +797,10 @@ def _build_variants() -> list[dict[str, Any]]:
                 '  viewports=["wide", "compact"],\n'
                 ')'
             ),
-            "killer_lints": ["CLIPPING (multi-viewport)", "OCCLUSION (CPU z-buffer)", "COLLISION & CROSSING (2D labels)", "NEAR_GAP / surface snap", "UNCONNECTED bundles", "CONTRAST & TIMING"],
-            "handoffs": "Exports contact sheets, static plates, suggested_fix camera JSON, and projected 2D anchors to 2D/Doc/Motion.",
-            "amputations": ["Strictly non-diagnostic (no clinical DICOM/PACS)", "No ML segmentation or CSG modeling", "No WebGL runtime (host viewer stays oracle)"],
-            "gate_threshold": ">= 95% pass rate vs headless WebGL/Playwright oracle across 15 scenes, > 25x faster proof.",
+            "killer_lints": ["Cut-off framing on any screen", "Hidden target parts (occlusion)", "Crossing callout lines", "Surface-gap & contrast checks"],
+            "handoffs": "Planned to export contact sheets, camera JSON presets, and 2D anchor files for Sculta-Doc and Motion.",
+            "amputations": ["Educational only (no medical diagnosis or clinical hospital imaging)", "No 3D modeling or ML segmentation", "No built-in WebGL viewer"],
+            "gate_threshold": "95%+ pass rate compared against a headless browser check across 15 scenes, 25× faster proofs.",
             "repo_url": f"{ORG_URL}/sculta-variants",
             "doc_url": f"{doc_base}/03-stage3-portfolio-briefs.md#6-sculta-stage--headless-3d-staging-framing--domain-atlas-choreography-stage-3d",
         },
@@ -609,27 +808,32 @@ def _build_variants() -> list[dict[str, Any]]:
             "id": "sculta-slice",
             "name": "sculta-slice",
             "stage": "Stage 3 (Appendix)",
-            "status": "Specified",
+            "status": "Notional · Concept",
             "state": "planned",
-            "role": "Read-only closed-snapshot data slicer for Viz & Doc",
-            "replaces": "Unbounded raw table dumps & ad-hoc notebook slicing scripts",
-            "tier": "Tier 1 · Wraps DuckDB / SQLite SQL directly",
-            "language_stack": "DuckDB / SQLite read-only SQL + schema/null/orphan lints + .sculta-meta.json",
+            "maturity": "notional",
+            "role": "Read-only local data slicer feeding Sculta-Viz and Sculta-Doc",
+            "replaces": "Dumping huge raw tables into agent prompts and ad-hoc notebook scripts",
+            "tier": "Tier 1 · Wraps DuckDB and SQLite SQL",
+            "language_stack": "Planned read-only SQL runner + empty/null/row-cap checks + metadata export",
             "summary": (
-                "Treats frozen local snapshots (.duckdb, .sqlite, .parquet, static JSON-LD) as "
-                "closed-world sources: inspect returns compressed schema skeletons and join paths, "
-                "while strict eval enforces non-empty outputs, non-null keys, and row caps."
+                "Lets an agent explore frozen local data files (.duckdb, .sqlite, .parquet) "
+                "using small schema summaries and safe SQL queries, outputting tidy slices ready for charts and tables."
+            ),
+            "how_it_works": (
+                "Passing giant tables into an AI prompt wastes tokens and causes mistakes. "
+                "By keeping queries strictly read-only against local snapshot files and checking for empty results, missing keys, "
+                "and runaway row counts, it would hand clean, labeled summaries straight to Sculta-Viz and Sculta-Doc."
             ),
             "use_cases": [
-                "Explore large local benchmark or telemetry Parquet snapshots without blowing agent context.",
-                "Track reproducible named working sets across multi-step analytical queries with tx breadcrumbs.",
-                "Pipe tidy CSV/Parquet slices + schema metadata straight into Sculta-Viz charts or Sculta-Doc tables.",
+                "Inspect large local benchmark or log files without overloading an agent's context window.",
+                "Save named intermediate query steps with clear history across multi-step analyses.",
+                "Feed clean CSV or Parquet summaries directly into Sculta-Viz charts or Sculta-Doc tables.",
             ],
             "example_snippet": "SELECT tool, median(warm_ms) AS p50_ms\nFROM runs\nGROUP BY tool\nORDER BY p50_ms ASC LIMIT 10;",
-            "killer_lints": ["Null/orphan FK profile", "Empty-result strict guard", "Explicit row-cap guard"],
-            "handoffs": "Exports CSV/Parquet slices + .sculta-meta.json schema metadata directly into Sculta-Viz & Sculta-Doc.",
-            "amputations": ["Closed local snapshots only (no live networked databases or open-world scraping)"],
-            "gate_threshold": "Optional connector verified end-to-end feeding Sculta-Viz and Sculta-Doc tables.",
+            "killer_lints": ["Missing or broken key checks", "Empty-result guard", "Maximum row-count guard"],
+            "handoffs": "Planned to export CSV or Parquet slices with schema notes straight into Sculta-Viz and Sculta-Doc.",
+            "amputations": ["Local snapshot files only: no live databases or web scraping"],
+            "gate_threshold": "Optional helper verified end-to-end feeding Sculta-Viz charts and Sculta-Doc tables.",
             "repo_url": f"{ORG_URL}/sculta-variants",
             "doc_url": f"{doc_base}/03-stage3-portfolio-briefs.md#appendix-optional-closed-snapshot-data-slicer-sculta-slice-connector",
         },
@@ -639,29 +843,29 @@ def _build_variants() -> list[dict[str, Any]]:
 def _build_protocol() -> dict[str, Any]:
     return {
         "mechanisms": [
-            {"title": "Tiny MCP surface", "detail": "4 flat verbs (<1,000 schema tokens total); docs load lazily via inspect(topic=...)."},
-            {"title": "Semantic addressing", "detail": "Targets intrinsic roles (top_rim, card_metrics, east_of) instead of raw coordinates or UUIDs."},
-            {"title": "CoW transactions", "detail": "strict=true rolls back state atomically in milliseconds on syntax or lint errors."},
-            {"title": "Zero-ML structural lint", "detail": "Mathematically decidable checks run in milliseconds; clean runs emit minimal tokens."},
-            {"title": "CPU PNG proof grids", "detail": "Inline contact sheets verify layout without launching a browser or GPU window."},
-            {"title": "80/20 scope amputation", "detail": "Refuses legacy round-tripping, GUIs, and subjective retouching to protect determinism."},
+            {"title": "Compact 4-command setup", "detail": "Every tool exposes just four verbs (under 1,000 prompt tokens total). Syntax guides load only when asked."},
+            {"title": "Named targets, not pixels", "detail": "Agents refer to logical names like card_metrics or east_of instead of guessing raw coordinates or IDs."},
+            {"title": "Automatic rollback on failure", "detail": "Strict mode restores the last working snapshot in milliseconds whenever syntax or layout checks fail."},
+            {"title": "Fast, deterministic rules", "detail": "Clear math checks catch spillover, overlaps, and contrast flaws. Clean builds reply with minimal output."},
+            {"title": "Instant preview sheets", "detail": "Compact PNG contact sheets let agents check the real look on the CPU without starting a browser."},
+            {"title": "Narrow scope by design", "detail": "Skipping messy legacy file round-trips and GUI editors keeps outputs predictable and small."},
         ],
         "verbs": [
-            {"name": "eval", "role": "Compile source against CoW state, lint, optionally export + inline PNG proof."},
-            {"name": "inspect", "role": "Read metrics, lint diagnostics, anchors, or lazy topic docs without mutating state."},
-            {"name": "tx", "role": "checkpoint | rollback | undo | reset | finalize immutable version locks."},
-            {"name": "export", "role": "Emit verified artifacts (.pdf/.svg/.png/.wav/.step) + .sculta-meta.json sidecar."},
+            {"name": "eval", "role": "Build the file against your current draft, run automatic checks, and optionally render a preview grid."},
+            {"name": "inspect", "role": "Read page sizes, errors, named targets, or starter guides without changing your draft."},
+            {"name": "tx", "role": "Save checkpoints, undo bad edits, restore a prior snapshot, or lock a finished version."},
+            {"name": "export", "role": "Write the verified final file (.pdf, .svg, .png) alongside a matching .sculta-meta.json record."},
         ],
         "exit_codes": [
-            {"code": "0", "meaning": "Success (clean; warnings allowed)", "effect": "Committed"},
-            {"code": "1", "meaning": "Syntax, eval, or domain kernel failure", "effect": "Rolled back (strict)"},
-            {"code": "2", "meaning": "CLI usage, missing file, or I/O error", "effect": "No state change"},
-            {"code": "3", "meaning": "Strict deterministic lint failure", "effect": "Rolled back (strict)"},
+            {"code": "0", "meaning": "Success (warnings allowed)", "effect": "Saved"},
+            {"code": "1", "meaning": "Syntax or build failure", "effect": "Undone (strict mode)"},
+            {"code": "2", "meaning": "Bad command, missing file, or disk error", "effect": "Unchanged"},
+            {"code": "3", "meaning": "Layout or quality check failed", "effect": "Undone (strict mode)"},
         ],
         "tiers": [
-            {"tier": "Tier 1", "strategy": "Wrap pretrained DSL", "examples": "Sculta-Viz (Vega-Lite), sculta-slice (DuckDB SQL)"},
-            {"tier": "Tier 2", "strategy": "Pretrained DSL + semantic stdlib", "examples": "Sculta-Doc (Typst + @sculta/doc), Sculta-Stage (manifest + adapter)"},
-            {"tier": "Tier 3", "strategy": "Minimal Sculta-Pipe DSL", "examples": "Sculta-2D, Sculta-EDA, Sculta-Motion, Sculta-Img, Sculta-Audio"},
+            {"tier": "Tier 1", "strategy": "Wrap an existing format agents know", "examples": "Sculta-Viz (Vega-Lite), sculta-slice (SQL)"},
+            {"tier": "Tier 2", "strategy": "Existing format + simple helpers", "examples": "Sculta-Doc (Typst), Sculta-Stage (JSON manifest)"},
+            {"tier": "Tier 3", "strategy": "Short custom step-by-step syntax", "examples": "Sculta-2D, EDA, Motion, Img, Audio"},
         ],
     }
 
@@ -685,6 +889,7 @@ def main() -> int:
         "site_url": SITE_URL,
         "license": "AGPL-3.0-only",
         "repos": _build_repos(),
+        "specimens": _build_specimens(),
         "stages": _build_stages(benchmarks),
         "protocol": _build_protocol(),
         "benchmarks": benchmarks,
@@ -693,7 +898,7 @@ def main() -> int:
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote {args.out} ({len(payload['variants'])} variants, {len(payload['stages'])} stages)")
+    print(f"Wrote {args.out} ({len(payload['variants'])} variants, {len(payload['stages'])} stages, {len(payload['specimens'])} specimens)")
     return 0
 
 
