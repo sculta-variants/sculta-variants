@@ -8,7 +8,7 @@ Each tool in this suite keeps a minimal MCP schema (`eval`, `inspect`, `tx`, `ex
 
 ## Current Status & Next Work
 
-**Provisionally Closed:** Stage 0 (`sculta-core`, `sculta-bench`) is built and verified; **Stage 1 / 1.5.4** (`sculta-doc @ f366883`, `site @ f88eec5`) is provisionally closed (`20/20` Poppler oracle, `5.42 ms` warm p50 = `165.01×` vs Chrome PDF+PNG `894.22 ms`, `595` MCP schema tokens; `9/9` = `100%` pass & `0` timeouts on both Flagship and Fast v1.5.4 `smoke-3` canaries).
+**Provisionally Closed:** Stage 0 (`sculta-core`, `sculta-bench`) is built and verified; **Stage 1 / 1.5.4** (`sculta-doc @ f366883`, `site @ 18e3312`) is provisionally closed (`20/20` Poppler oracle, `5.42 ms` warm p50 = `165.01×` vs Chrome PDF+PNG `894.22 ms`, `595` MCP schema tokens; `9/9` = `100%` pass & `0` timeouts on both Flagship and Fast v1.5.4 `smoke-3` canaries).
 
 1. **#1 Primary Next Track (Ready to Start): Stage 2 — `Sculta-2D`** — Phase 2.1 (`sculta-scene2d`, `sculta-route`, `sculta-2d`, `cosmic-text` measurement, constraint solver, `figure` pack basics, SVG/PNG export) plus lightweight Tufte/Viz hooks and Sub-Turing / flat-first / Day-1 craft-floor lock ([`docs/02-sculta-2d-brief.md`](./docs/02-sculta-2d-brief.md), [`docs/08-viz-tufte-and-web-plan.md`](./docs/08-viz-tufte-and-web-plan.md) §2.4 & §5, [`docs/09-methodology-formalism-and-whitepaper-plan.md`](./docs/09-methodology-formalism-and-whitepaper-plan.md) §4.2).
 2. **#2 Optional Bounded Follow-Up (Ready Now): Stage 1.6 — `Sculta-Doc` & `site/` Tufte Polish** — Pure-Typst `@sculta/doc` fixes/micro-visuals and targeted `site/` polish; does not block Stage 2 ([`docs/08-viz-tufte-and-web-plan.md`](./docs/08-viz-tufte-and-web-plan.md) §1).
