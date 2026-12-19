@@ -1,0 +1,474 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T02:52:28Z",
+  "title": "Design System: sculta-variants",
+  "extensions": {
+    "colorMeta": {
+      "prussian-deep": {
+        "role": "primary",
+        "displayName": "Prussian Deep",
+        "canonical": "#0d2d53",
+        "tonalRamp": [
+          "#030d1d",
+          "#122741",
+          "#274367",
+          "#44658f",
+          "#6a8bb6",
+          "#94b0d5",
+          "#c0d3ec",
+          "#e6f0fc"
+        ]
+      },
+      "prussian-mid": {
+        "role": "primary",
+        "displayName": "Prussian Mid",
+        "canonical": "#123a68",
+        "tonalRamp": [
+          "#020d1f",
+          "#0d2746",
+          "#21436d",
+          "#3d6596",
+          "#648cbe",
+          "#8fb1db",
+          "#bcd3f0",
+          "#e4f0ff"
+        ]
+      },
+      "prussian-well": {
+        "role": "primary",
+        "displayName": "Prussian Well",
+        "canonical": "#09203c",
+        "tonalRamp": [
+          "#050e1a",
+          "#17273c",
+          "#2e445f",
+          "#4c6586",
+          "#718bad",
+          "#9ab0cc",
+          "#c4d2e6",
+          "#e8eff9"
+        ]
+      },
+      "blueprint-ink": {
+        "role": "neutral",
+        "displayName": "Blueprint Ink",
+        "canonical": "#eef6ff",
+        "tonalRamp": [
+          "#0b0e10",
+          "#23272c",
+          "#3d4349",
+          "#5d646c",
+          "#838a92",
+          "#a9afb5",
+          "#cdd1d6",
+          "#edeff1"
+        ]
+      },
+      "blueprint-muted": {
+        "role": "neutral",
+        "displayName": "Blueprint Muted",
+        "canonical": "#bfd7ee",
+        "tonalRamp": [
+          "#070e15",
+          "#1b2834",
+          "#324455",
+          "#51667a",
+          "#768ca0",
+          "#9eb0c2",
+          "#c6d3df",
+          "#e9eff5"
+        ]
+      },
+      "cyan-dim": {
+        "role": "primary",
+        "displayName": "Cyan Dim",
+        "canonical": "#7dd3fc",
+        "tonalRamp": [
+          "#001018",
+          "#002b3c",
+          "#004963",
+          "#006d91",
+          "#4194b9",
+          "#78b8d7",
+          "#afd8ed",
+          "#def2fd"
+        ]
+      },
+      "drafting-vellum": {
+        "role": "neutral",
+        "displayName": "Drafting Vellum",
+        "canonical": "#eef4f8",
+        "tonalRamp": [
+          "#0c0e0f",
+          "#242729",
+          "#3f4346",
+          "#5f6467",
+          "#858a8d",
+          "#aaafb1",
+          "#ced1d3",
+          "#edeff0"
+        ]
+      },
+      "vellum-paper": {
+        "role": "neutral",
+        "displayName": "Vellum Paper",
+        "canonical": "#f7fafc",
+        "tonalRamp": [
+          "#0c0d0e",
+          "#252728",
+          "#414344",
+          "#616465",
+          "#87898b",
+          "#acaeb0",
+          "#d0d1d2",
+          "#eeeeef"
+        ]
+      },
+      "vellum-band": {
+        "role": "neutral",
+        "displayName": "Vellum Band",
+        "canonical": "#e4edf5",
+        "tonalRamp": [
+          "#0b0e10",
+          "#22272b",
+          "#3d4349",
+          "#5d646b",
+          "#828a91",
+          "#a8afb5",
+          "#cdd2d6",
+          "#eceff1"
+        ]
+      },
+      "vellum-track": {
+        "role": "neutral",
+        "displayName": "Vellum Track",
+        "canonical": "#d9e4ee",
+        "tonalRamp": [
+          "#0a0e11",
+          "#21272d",
+          "#3b434b",
+          "#5b656d",
+          "#818a93",
+          "#a7afb6",
+          "#ccd2d7",
+          "#eceff1"
+        ]
+      },
+      "ink-primary": {
+        "role": "neutral",
+        "displayName": "Ink Primary",
+        "canonical": "#0b2545",
+        "tonalRamp": [
+          "#040e1b",
+          "#15273e",
+          "#2c4362",
+          "#49658a",
+          "#6f8bb0",
+          "#98b0d0",
+          "#c2d3e8",
+          "#e7effb"
+        ]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Ink Secondary",
+        "canonical": "#38516d",
+        "tonalRamp": [
+          "#050e18",
+          "#17283a",
+          "#2e445d",
+          "#4c6683",
+          "#728ca9",
+          "#9ab0c9",
+          "#c4d3e4",
+          "#e8eff8"
+        ]
+      },
+      "rule-hairline": {
+        "role": "neutral",
+        "displayName": "Rule Hairline",
+        "canonical": "#b8c9da",
+        "tonalRamp": [
+          "#080e13",
+          "#1e2731",
+          "#374450",
+          "#566574",
+          "#7c8b9a",
+          "#a3b0bd",
+          "#c9d2db",
+          "#eaeff4"
+        ]
+      },
+      "verdigris-pass": {
+        "role": "secondary",
+        "displayName": "Verdigris Pass",
+        "canonical": "#0b5f58",
+        "tonalRamp": [
+          "#00110f",
+          "#002e2a",
+          "#014e47",
+          "#267169",
+          "#53978f",
+          "#84bab3",
+          "#b6dad5",
+          "#e1f3f0"
+        ]
+      },
+      "verdigris-surface": {
+        "role": "secondary",
+        "displayName": "Verdigris Surface",
+        "canonical": "#e3f2f0",
+        "tonalRamp": [
+          "#0a0e0e",
+          "#202827",
+          "#3a4544",
+          "#596665",
+          "#7f8c8b",
+          "#a6b1af",
+          "#cbd3d2",
+          "#ebefef"
+        ]
+      },
+      "ochre-iterate": {
+        "role": "secondary",
+        "displayName": "Ochre Iterate",
+        "canonical": "#9a4708",
+        "tonalRamp": [
+          "#1b0700",
+          "#411900",
+          "#6b2e00",
+          "#9b480a",
+          "#c4703f",
+          "#e29b74",
+          "#f6c5ab",
+          "#ffeade"
+        ]
+      },
+      "ochre-surface": {
+        "role": "secondary",
+        "displayName": "Ochre Surface",
+        "canonical": "#fdf1e6",
+        "tonalRamp": [
+          "#100c09",
+          "#2b251f",
+          "#494139",
+          "#6b6158",
+          "#91877e",
+          "#b5aca4",
+          "#d6d0ca",
+          "#f1eeeb"
+        ]
+      },
+      "cobalt-active": {
+        "role": "secondary",
+        "displayName": "Cobalt Active",
+        "canonical": "#1d4ed8",
+        "tonalRamp": [
+          "#000239",
+          "#011471",
+          "#092ea8",
+          "#2052dc",
+          "#4a80ff",
+          "#85acff",
+          "#bbd1ff",
+          "#e7efff"
+        ]
+      },
+      "cobalt-surface": {
+        "role": "secondary",
+        "displayName": "Cobalt Surface",
+        "canonical": "#e8f0fe",
+        "tonalRamp": [
+          "#0b0d12",
+          "#22272e",
+          "#3d434d",
+          "#5d646f",
+          "#838996",
+          "#a8aeb8",
+          "#cdd1d8",
+          "#eceef2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero h1 thesis headline on the Prussian blueprint field (no kicker or eyebrow above)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Major sheet section h2 headings paired inline beside SHEET XX · REV 1.5 metadata."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Wave ledger stage labels and subsection headings inside vellum sheets."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Readable prose, descriptions, spec summaries, and table text constrained to 58ch–72ch."
+      },
+      "mono-data": {
+        "displayName": "Mono Data",
+        "purpose": "Tabular quantitative readouts, DSL snippets, stamps, sheet tags, exit codes, and commit SHAs."
+      }
+    },
+    "shadows": [
+      {
+        "name": "table-scroll-edge",
+        "value": "inset -14px 0 12px -12px rgba(11, 37, 69, 0.28)",
+        "purpose": "Sole shadow in the system; applied conditionally to .table-scroll.is-scrollable-right when a data table overflows horizontally past its viewport edge."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-draft",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Shared drafting deceleration curve for interactive hover, tab, button, and bar-width transitions."
+      },
+      {
+        "name": "dashFlow",
+        "value": "keyframes dashFlow { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } } 1.8s linear infinite",
+        "purpose": "Continuous dashed SVG edge animation showing active closed-world transaction loop paths; halted under prefers-reduced-motion: reduce."
+      },
+      {
+        "name": "transition-fast",
+        "value": "140ms",
+        "purpose": "Standard transition duration for links, buttons, tabs, flow controls, and module chips (120ms on binder rows, 320ms on bar fills)."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "xl",
+        "value": "1180px"
+      },
+      {
+        "name": "lg",
+        "value": "960px"
+      },
+      {
+        "name": "md",
+        "value": "720px"
+      },
+      {
+        "name": "sm",
+        "value": "640px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Blueprint Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-contrast vellum action button anchored on dark Prussian blueprint hero fields.",
+      "html": "<div class=\"ds-bp-stage\"><a class=\"ds-btn-primary\" href=\"#benchmarks\">Inspect Benchmarks</a></div>",
+      "css": ".ds-bp-stage { background: #0d2d53; padding: 16px; display: inline-flex; align-items: center; } .ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; cursor: pointer; background: #eef4f8; color: #0d2d53; border: 1px solid #eef4f8; border-radius: 0px; padding: 11px 20px; font-family: \"Archivo\", sans-serif; font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.5; transition: background 140ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-primary:hover { background: #7dd3fc; border-color: #7dd3fc; color: #09203c; } .ds-btn-primary:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; } .ds-btn-primary:active { background: #7dd3fc; border-color: #eef6ff; color: #09203c; }"
+    },
+    {
+      "name": "Ghost Blueprint Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary outlined action button paired beside the primary CTA on Prussian blueprint grounds.",
+      "html": "<div class=\"ds-bp-ghost-stage\"><a class=\"ds-btn-ghost\" href=\"#variants\"><span>Browse 10 Variants</span><svg class=\"ds-btn-icon\" viewBox=\"0 0 16 16\" fill=\"none\" aria-hidden=\"true\"><path d=\"M5 11L11 5M6.5 5H11V9.5\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"square\"/></svg></a></div>",
+      "css": ".ds-bp-ghost-stage { background: #0d2d53; padding: 16px; display: inline-flex; align-items: center; } .ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; cursor: pointer; background: transparent; color: #eef6ff; border: 1px solid rgba(214, 236, 255, 0.34); border-radius: 0px; padding: 11px 20px; font-family: \"Archivo\", sans-serif; font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.5; transition: background 140ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-ghost:hover { border-color: #eef6ff; background: rgba(238, 246, 255, 0.1); } .ds-btn-ghost:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; } .ds-btn-ghost:active { border-color: #7dd3fc; background: rgba(125, 211, 252, 0.18); } .ds-btn-icon { width: 14px; height: 14px; flex-shrink: 0; }"
+    },
+    {
+      "name": "Status Stamp",
+      "kind": "chip",
+      "refersTo": "status-stamp-pass",
+      "description": "Physical ink-stamp badge communicating pass, iterate, active canary, or queued gate states with redundant text labels.",
+      "html": "<div class=\"ds-stamp-row\"><span class=\"ds-stamp ds-stamp-pass\">Complete</span><span class=\"ds-stamp ds-stamp-iterate\">Iterate</span><span class=\"ds-stamp ds-stamp-active\">Canary</span><span class=\"ds-stamp ds-stamp-queued\">Queued</span></div>",
+      "css": ".ds-stamp-row { display: flex; flex-wrap: wrap; gap: 8px; background: #eef4f8; padding: 12px; } .ds-stamp { display: inline-block; font-family: \"JetBrains Mono\", monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; padding: 2px 7px; text-transform: uppercase; border: 1px solid currentColor; border-radius: 0px; white-space: nowrap; line-height: 1.3; } .ds-stamp-pass { color: #0b5f58; background: #e3f2f0; } .ds-stamp-iterate { color: #9a4708; background: #fdf1e6; } .ds-stamp-active { color: #1d4ed8; background: #e8f0fe; } .ds-stamp-queued { color: #38516d; background: #e5edf4; }"
+    },
+    {
+      "name": "Drafting Tab Bar",
+      "kind": "nav",
+      "refersTo": "tab-button",
+      "description": "Segmented horizontal view switcher toggling benchmark comparison sheets inside a 1px structural frame.",
+      "html": "<div class=\"ds-tab-bar\" role=\"tablist\" aria-label=\"Benchmark views\"><button class=\"ds-tab-btn\" type=\"button\" role=\"tab\" aria-selected=\"true\">Systems (n = 20)</button><button class=\"ds-tab-btn\" type=\"button\" role=\"tab\" aria-selected=\"false\">Live Agent Panel</button><button class=\"ds-tab-btn\" type=\"button\" role=\"tab\" aria-selected=\"false\">Original 3D Anchor</button></div>",
+      "css": ".ds-tab-bar { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid #0b2545; background: #e4edf5; width: fit-content; max-width: 100%; border-radius: 0px; } .ds-tab-btn { appearance: none; cursor: pointer; background: transparent; color: #0b2545; border: none; border-right: 1px solid #b8c9da; border-radius: 0px; padding: 9px 16px; font-family: \"Archivo\", sans-serif; font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em; line-height: 1.5; transition: background 140ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-tab-btn:last-child { border-right: none; } .ds-tab-btn:hover { background: #f7fafc; } .ds-tab-btn:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; } .ds-tab-btn:active { background: #123a68; color: #eef6ff; } .ds-tab-btn[aria-selected=\"true\"] { background: #0d2d53; color: #eef6ff; }"
+    },
+    {
+      "name": "Engineering Title Block",
+      "kind": "card",
+      "refersTo": "title-block",
+      "description": "Archival drawing legend stamped in the opening vellum band carrying revision, active gate, oracle pass rate, and MCP budget.",
+      "html": "<aside class=\"ds-title-block\" aria-label=\"Suite engineering title block\"><div class=\"ds-tb-top\"><span>Drawing Title Block</span><span>REV 1.5</span></div><div class=\"ds-tb-row\"><div class=\"ds-tb-cell\"><div class=\"ds-tb-k\">Drawing No.</div><div class=\"ds-tb-v\">SCULTA-SUITE-01</div></div><div class=\"ds-tb-cell\"><div class=\"ds-tb-k\">Active Gate</div><div class=\"ds-tb-v ds-tb-iterate\">STAGE 1.5</div></div></div><div class=\"ds-tb-row\"><div class=\"ds-tb-cell\"><div class=\"ds-tb-k\">Oracle Pass</div><div class=\"ds-tb-v ds-tb-pass\">20 / 20</div></div><div class=\"ds-tb-cell\"><div class=\"ds-tb-k\">MCP Budget</div><div class=\"ds-tb-v\">595 TOK</div></div></div><div class=\"ds-tb-bottom\"><p><strong>Anchor:</strong> Original sculta vs Blender 5.3 bpy: 15.3 ms vs 1,306.8 ms cold (85.4x).</p><div class=\"ds-tb-foot\"><span>AGPL-3.0-ONLY</span><span>SHEET 01 · 2026-12-19</span></div></div></aside>",
+      "css": ".ds-title-block { box-sizing: border-box; width: 340px; max-width: 100%; border: 2px solid #0b2545; border-radius: 0px; background: #f7fafc; color: #0b2545; font-family: \"Barlow\", sans-serif; display: flex; flex-direction: column; } .ds-tb-top { padding: 10px 14px; background: #0b2545; color: #eef6ff; display: flex; justify-content: space-between; align-items: center; font-family: \"JetBrains Mono\", monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; } .ds-tb-row { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #0b2545; } .ds-tb-cell { padding: 9px 14px; } .ds-tb-cell + .ds-tb-cell { border-left: 1px solid #0b2545; } .ds-tb-k { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #38516d; margin-bottom: 3px; } .ds-tb-v { font-family: \"JetBrains Mono\", monospace; font-size: 13.5px; font-weight: 600; color: #0b2545; font-variant-numeric: tabular-nums; } .ds-tb-pass { color: #0b5f58; } .ds-tb-iterate { color: #9a4708; } .ds-tb-bottom { padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; } .ds-tb-bottom p { margin: 0; font-size: 13px; line-height: 1.45; color: #38516d; } .ds-tb-bottom strong { color: #0b2545; } .ds-tb-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: \"JetBrains Mono\", monospace; font-size: 12px; font-weight: 600; color: #0b2545; padding-top: 8px; border-top: 1px solid #b8c9da; }"
+    },
+    {
+      "name": "Zero-Based Tufte Bar Plate",
+      "kind": "custom",
+      "refersTo": "bar-fill",
+      "description": "Single-axis zero-based quantitative comparison strip with explicit units, sample size, and tabular numeric readouts.",
+      "html": "<div class=\"ds-plate\"><div class=\"ds-plate-head\"><span class=\"ds-plate-title\">Plate A · Warm Render Time</span><span class=\"ds-plate-sub\">Gate 1 v1.5 · n = 20</span></div><div class=\"ds-bar-row\"><div class=\"ds-bar-meta\"><span>Sculta-Doc (MCP PDF + PNG)</span><span class=\"ds-bar-val\">4.75 ms · 20/20</span></div><div class=\"ds-bar-track\"><div class=\"ds-bar-fill ds-bar-pass\" style=\"width: 0.5%; min-width: 3px;\"></div></div></div><div class=\"ds-bar-row\"><div class=\"ds-bar-meta\"><span>Chrome (PDF only)</span><span class=\"ds-bar-val\">787.56 ms · 20/20</span></div><div class=\"ds-bar-track\"><div class=\"ds-bar-fill ds-bar-muted\" style=\"width: 82.8%;\"></div></div></div><div class=\"ds-bar-row\"><div class=\"ds-bar-meta\"><span>Chrome (PDF + PNG proof)</span><span class=\"ds-bar-val\">951.18 ms · 20/20</span></div><div class=\"ds-bar-track\"><div class=\"ds-bar-fill\" style=\"width: 100%;\"></div></div></div><p class=\"ds-axis-note\">Zero-based linear scale (0–951.18 ms warm p50). Verified by external Poppler oracle.</p></div>",
+      "css": ".ds-plate { box-sizing: border-box; max-width: 480px; display: flex; flex-direction: column; border-top: 2px solid #0b2545; padding: 12px 0 0; background: #eef4f8; color: #0b2545; font-family: \"Barlow\", sans-serif; } .ds-plate-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; } .ds-plate-title { font-family: \"Archivo\", sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: #0b2545; } .ds-plate-sub { font-family: \"JetBrains Mono\", monospace; font-size: 12px; color: #38516d; letter-spacing: 0.02em; white-space: nowrap; } .ds-bar-row { margin-bottom: 12px; } .ds-bar-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13.5px; font-weight: 600; margin-bottom: 4px; color: #0b2545; } .ds-bar-val { font-family: \"JetBrains Mono\", monospace; font-size: 12px; font-weight: 500; color: #0b2545; font-variant-numeric: tabular-nums; white-space: nowrap; } .ds-bar-track { box-sizing: border-box; height: 16px; background: #d9e4ee; border: 1px solid #b8c9da; border-radius: 0px; } .ds-bar-fill { height: 100%; background: #0d2d53; transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-bar-pass { background: #0b5f58; } .ds-bar-muted { background: #5a7491; } .ds-axis-note { margin: 0; font-size: 12.5px; color: #38516d; padding-top: 12px; border-top: 1px solid #b8c9da; line-height: 1.45; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Signed Diazo Sheet",
+    "overview": "This interface treats technical publishing as an archival engineering drawing split into two disciplined material planes. Above the fold, a saturated Prussian blueprint field (`#0d2d53`) overlaid with crisp `24px` minor and `96px` major drafting hairlines establishes the closed-world protocol and primary thesis. Crossing a hard `2px` seam (`#0b2545`), the page steps onto cool drafting vellum (`#eef4f8` and `#f7fafc`) where empirical plates, wave ledgers, and module specifications are ruled like print sheets waiting for a stamp and signature.\n\nThe system refuses generic white SaaS card grids, puffy marketing drop shadows, floating pill badges, and decorative kicker eyebrows perched above headings. Visual hierarchy comes from high-contrast plane shifts, decisive typographic weight changes, `1px` and `2px` architectural rules, and tabular monospace alignment rather than ambient elevation or glossy gradients.\n\nEvery surface feels verifiable, flat, and calm under scrutiny. Semantic inks are reserved exclusively for genuine verification states — verdigris for verified passes, deep burnt ochre for iterate verdicts, and cobalt for active canary runs — so status stamps read like physical rubber-stamped ink on paper rather than decorative UI confetti.",
+    "keyCharacteristics": [
+      "**Two-plane drafting grammar:** Prussian blueprint upper field (`#0d2d53`) stepping across a `2px` rule (`#0b2545`) onto cool drafting vellum (`#eef4f8` / `#f7fafc`).",
+      "**Flat architectural linework:** Zero drop shadows across layout containers; separation relies on tonal bands and hairline/strong structural borders.",
+      "**Sharp geometry:** Rectilinear `0px` corners on buttons, stamps, tabs, tables, bars, and title blocks (`2px` reserved only as the `--radius-sharp` ceiling).",
+      "**Three-face typographic discipline:** Self-hosted `Archivo` for structural headings, `Barlow` for calm prose, and `JetBrains Mono` with tabular numerals strictly for data, code, and coordinates.",
+      "**Honest evidence formatting:** Zero-based linear bar plates, explicit sample sizes and units, and non-color redundant status labels paired with HTML data-table equivalents."
+    ],
+    "rules": [
+      {
+        "name": "The Two-Plane Contrast Rule",
+        "body": "Never bleed Prussian grid hairlines onto vellum sections or drop pale vellum prose onto mid-blue fills; keep `#eef6ff`/`#bfd7ee` on Prussian surfaces and `#0b2545`/`#38516d` on vellum surfaces so every reading plane retains unmistakable figure-ground polarity.",
+        "section": "colors"
+      },
+      {
+        "name": "The Stamping Ink Rule",
+        "body": "Semantic hues (`#0b5f58`, `#9a4708`, `#1d4ed8`) appear only on genuine status stamps, verdict callouts, active focus rings, and chart series keyed to a real status; never spend semantic ink on decorative headings, logos, or filler icons.",
+        "section": "colors"
+      },
+      {
+        "name": "The Calibrated Amber Rule",
+        "body": "Always render amber warnings, `ITERATE` stamps, and active gate values with `#9a4708` ink against `#fdf1e6` or vellum grounds (`#eef4f8`, `#f7fafc`); lighter yellows or bright oranges fail WCAG AA contrast on light paper.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono Discipline Rule",
+        "body": "Reserve `JetBrains Mono` strictly for data, exit codes, timestamps, SHAs, coordinates, stamps, and DSL code; never set prose paragraphs or section headings in monospace.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Kicker Rule",
+        "body": "Headings open directly against their drafting rule without stacked uppercase eyebrows or kickers above them; sheet identifiers sit horizontally inline beside the `<h2>` as secondary metadata.",
+        "section": "typography"
+      },
+      {
+        "name": "The Zero-Shadow Drafting Rule",
+        "body": "Never add ambient drop shadows, glows, blur backdrops, or raised card elevation to panels, buttons, tabs, or diagrams; express hierarchy through background tone shifts and border weight (`1px` hairline vs. `1.5px–2px` structural rule).",
+        "section": "elevation"
+      },
+      {
+        "name": "The Orthogonal Edge Rule",
+        "body": "Keep buttons, tags, stamps, tracks, and enclosures square (`0px` radius, `2px` max ceiling); never introduce pill badges, circular avatars, or soft `8px–16px` SaaS corners.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do keep the two-plane sheet split strict: Prussian blueprint (`#0d2d53`) with `#eef6ff`/`#bfd7ee` ink above the `2px` `#0b2545` seam, and cool drafting vellum (`#eef4f8` / `#f7fafc`) with `#0b2545`/`#38516d` ink below.",
+      "Do start every quantitative comparison bar at zero (`0`) with explicit units, baseline identity, sample size (`n`), and a companion HTML data table.",
+      "Do use `#9a4708` amber ink on `#fdf1e6` or vellum surfaces (`#eef4f8`, `#f7fafc`) for `ITERATE` verdicts and caution notices to clear WCAG 2.1 AA (`>= 4.5:1`).",
+      "Do wrap DSL snippet lines inside `.code-inset` at `<= 38` characters so side-by-side spec sheets never cause awkward wrapping or horizontal overflow at desktop and mobile widths.",
+      "Do use self-hosted `Archivo`, `Barlow`, and `JetBrains Mono` with `tabular-nums` on every numeric table cell, KPI readout, and bar value.",
+      "Do honor `prefers-reduced-motion: reduce` by disabling smooth scrolling, stopping the `dashFlow` SVG keyframe animation, and clamping transitions to `0.01ms`.",
+      "Do expose clear `:focus-visible` outlines (`2px solid #1d4ed8` on vellum, `2px solid #7dd3fc` on Prussian blueprint, `2px` offset) on every interactive button, tab, SVG node, and link."
+    ],
+    "donts": [
+      "Don't place kickers, eyebrows, or numeric prefixes above headings or navigation labels; place `SHEET XX · REV 1.5` tags horizontally inline beside the `<h2>`.",
+      "Don't assemble pages out of generic white SaaS card grids with rounded `8px–16px` corners and floating drop shadows.",
+      "Don't truncate bar axes or omit baseline denominators, sample sizes, or honest `ITERATE` verdicts to flatter a metric.",
+      "Don't exceed the `0px–2px` border-radius ceiling or introduce pill-shaped status tags or circular icon chips.",
+      "Don't apply drop shadows anywhere except the conditional `.table-scroll.is-scrollable-right` inset edge indicator (`inset -14px 0 12px -12px rgba(11, 37, 69, 0.28)`).",
+      "Don't write DSL examples wider than `38` characters per line inside side-by-side spec binder panels or use monospace for body prose.",
+      "Don't load external font CDNs, third-party CSS frameworks, or runtime icon libraries inside the zero-build static site."
+    ]
+  }
+}

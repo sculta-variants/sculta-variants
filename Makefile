@@ -1,4 +1,4 @@
-.PHONY: fmt clippy test check check-local bench-gate1 bench-gate1-panel-init status
+.PHONY: fmt clippy test check check-local bench-gate1 bench-gate1-panel-init sync-site status
 
 fmt:
 	cd sculta-core && cargo fmt --all -- --check
@@ -30,6 +30,9 @@ bench-gate1:
 
 bench-gate1-panel-init:
 	cd sculta-bench && python3 runners/gate1_agent_panel.py init --subset stratified-8 --out runs/gate1_panel/manifest.json
+
+sync-site:
+	python3 scripts/sync_site_data.py --out site/data/status.json
 
 status:
 	git status

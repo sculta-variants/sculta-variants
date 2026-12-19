@@ -49,3 +49,10 @@ bench/results/
 .t3/
 .claude/.statusline-stats
 .claude/settings.local.json
+
+# Ephemeral Impeccable artifacts (keep config.json, design.json, surfaces/)
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/questions/
+.impeccable/hook.cache.json
+.impeccable/config.local.json

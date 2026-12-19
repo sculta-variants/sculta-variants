@@ -7,3 +7,6 @@
 [submodule "sculta-bench"]
 	path = sculta-bench
 	url = git@github.com:sculta-variants/sculta-bench.git
+[submodule "site"]
+	path = site
+	url = git@github.com:sculta-variants/sculta-variants.github.io.git
