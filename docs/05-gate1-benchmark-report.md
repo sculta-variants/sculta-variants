@@ -89,6 +89,8 @@ Executed across `claude-opus-5-5`, `gpt-6.3-astra`, and `gemini-4-neon-high` (`8
 | **Mean Turns / Mean Repair Turns** | 15.42 / 5.12 | 12.38 / 2.46 | 10.62 / 3.71 |
 | **Mean Blind Visual Score (1–5, `48` verdicts)** | **3.74** | **4.39** | 3.14 |
 
+*Reparse reconciliation footnote:* The table above preserves the frozen historical pre-Nyquist-fix snapshot (`15/24 = 62.50%` Chrome, `31,729.7` tok/pass = `2.33×`, `$1.0946`/pass = `1.52×`); the post-Nyquist-fix `pdf_oracle.py` reparse recorded in `sculta-bench/results/gate1_panel_summary.json` updates Chrome to **`17/24 = 70.83%`**, **`27,996.8` tok/pass (`2.06×`)**, and **`$0.9659`/pass (`1.34×`)** (`Sculta-Doc` and `python-pptx` totals unchanged); §4.2–§4.3 Chrome rows and the §5–§6 prose likewise preserve the pre-Nyquist-fix snapshot (see the JSON's `by_provider` / `by_category`).
+
 ### 4.2 Per-Provider Breakdown (`8` Tasks / Tool / Provider)
 
 | Provider (`Model`) | Tool | Comp / Tout | Pass Rate | Mean Comp Tok | Mean Turns / Repairs | Blind Score | Cost / Pass |

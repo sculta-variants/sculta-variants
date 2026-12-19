@@ -70,6 +70,19 @@ door(between=(hall, lab), at=center, width=1.0, swing="into:hall")
 dim(lab.north_wall, label="4.50 m")
 ```
 
+### 3.1 Formal Language Budget & Stratified Single-Pass Pipeline
+
+Conforming to [docs/00-suite-charter.md](./00-suite-charter.md) §3.1, `Sculta-2D` keeps its custom Tier 3 DSL strictly Sub-Turing:
+
+- **Surface syntax (Type 2):** Unambiguous CFG (LL(1)/Pratt parser; `< 250` tokens of EBNF disclosed lazily via `inspect(topic="grammar")`).
+- **Evaluation computability (`total_bounded`):** No `while`, no unbounded recursion, no mutable reassignment, and **no conditional branching on solved coordinates**.
+- **Day-1 provenance seam:** Carry `SourceProvenance { span, instance_path: Option<String> }` on every entity and constraint entering Cassowary, `sculta-route`, and `sculta-scene2d` so solver conflicts and future unrolled instances trace back to exact authoring lines.
+- **Flat-first v1.0 repetition decision:** Lock the Sub-Turing ceiling and provenance seam now, while **deferring** bounded `for` / non-recursive `template` syntax until Phase 2.1 prototyping and Gate 2 fixtures show whether 5–20 entity diagrams suffer repetition bloat (or favor domain helpers like `grid(...)` / `row(...)`; see Open Question 3 in §8).
+
+```text
+CFG Parse -> [Opt. Future Static Unroll] -> Static Type/Port/Unit Check (Type 1) -> Glyph Measure -> Linear Solve -> Route -> Label Place -> Concrete sculta-scene2d IR -> Layer 1/2 Lint -> Export + Meta
+```
+
 ---
 
 ## 4. Core Engine Architecture (Pure Rust)
@@ -109,6 +122,8 @@ All diagnostics conform to [docs/00-suite-charter.md](./00-suite-charter.md)'s e
   - **`plan`:** BFS/A* reachability from named egress/entrance to every room (radius = wheelchair/person clearance), corridor/doorway minimum width (`CLEARANCE`), door swing collisions with fixtures/opposite doors.
   - **`cad2d`:** Open contour where closed profile required, self-intersecting loops, conflicting/unclosed dimension chains, standard sheet scale fit.
 
+**Four-Layer Mapping & Day-1 Craft Floor:** Under [docs/00-suite-charter.md](./00-suite-charter.md) §4.3.1, **Layer 1** (`error`, exit `3` rollback) owns `OVERCONSTRAINED`, `COLLISION`, `UNCONNECTED`, `CLIPPING`, WCAG `CONTRAST`, and pack-hard invariants (egress reachability, open/self-intersecting `cad2d` contours, unencrypted cross-boundary `arch` flows when declared), while **Layer 2** holds declared `EVIDENCE_COMPLETENESS` parity checks (`error` when declared) and soft hygiene (`NEAR_GAP`, `CROSSING`, `LEGIBILITY` `warning`s). To avoid repeating `Sculta-Doc` v1.0's `3.74` boxed-card gap, **Layer 3** ships a Day-1 craft floor: bundled `IBM Plex` typography, curated multi-palette drafting themes, tuned bus-bundling and bend/crossing objective weights in `sculta-route`, proportional padding rhythms, and `inspect(topic="recipes")`. **Layer 4** evaluates holistic figure clarity via Flagship + Fast blind panels (routing shortfalls back into Layer 3, never Layer 1).
+
 ---
 
 ## 6. Cross-Tool Integration
@@ -140,3 +155,4 @@ All diagnostics conform to [docs/00-suite-charter.md](./00-suite-charter.md)'s e
 - **Dense crossing routing performance:** A* across high-density diagrams (>80 nodes) can spike latency; mitigation is hierarchical zone-first routing (route inter-zone trunks first, then intra-zone edges) and bounded search budgets with clean fallback diagnostics.
 - **Open Question 1 (Constraint vs. Force-Directed Hybrid):** Should `figure` / `arch` allow an optional `auto_arrange()` Sugiyama/hierarchical seed *before* constraint tightening for completely unpositioned graphs? *(Recommended yes—living in `sculta-route` as an explicit opt-in pass feeding fixed initial ranks into the deterministic solver, reused by `Sculta-EDA` and making optional Graphviz `.dot` / Mermaid flowchart `ingest` adapters straightforward without turning DOT/Mermaid into the suite's core rendering DSL.)*
 - **Open Question 2 (DXF Entity Subset):** Which exact DXF version and entity subset (`LINE`, `LWPOLYLINE`, `ARC`, `CIRCLE`, `TEXT`/`MTEXT`, `DIMENSION`, layers) are needed for clean CAD interoperability without chasing full AutoCAD parity? *(Recommended R2010 ASCII DXF restricted to those 7 clean entities.)*
+- **Open Question 3 (Repetition Syntax Trigger):** Locked **flat-first** for v1.0: ship Phase 2.1 with `SourceProvenance { span, instance_path: Option<String> }` and no loop/template syntax; revisit bounded static `for` / non-recursive `template` unrolling (or domain helpers like `grid(...)` / `row(...)`) only if Phase 2.1 prototyping or Gate 2 fixtures demonstrate repetition bloat on 5–20 entity diagrams.

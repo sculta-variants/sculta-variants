@@ -41,6 +41,25 @@ A custom DSL only improves LLM reliability when standard formats force agents in
 | **Tier 2: Augment Pretrained DSL with Semantic Stdlib** | Keep the host grammar untouched; bundle a ~15–25 primitive standard library solving layout boilerplate and exposing semantic roles to the linter. | Base language is well known, but raw usage causes recurring layout/theme/boilerplate errors. | **`Sculta-Doc`** (Typst + `@sculta/doc` slide/grid/callout stdlib), **`Sculta-Stage`** (`sculta-stage.json` manifest + semantic framing helpers + zero-Rust stdin/stdout `ingest` adapter preserving host-owned YAML/JSON schemas), **`Sculta-Viz`** *(scientific packs: `stat`, `field`, `multi`, `geo`)*, **`Sculta-Web`** *(low-priority Stage 3E: Step 1 Tier 1.5 over standard HTML/CSS → Step 2 optional Tier 2 compile-away `<sc-*>` custom elements)* |
 | **Tier 3: Minimal `Sculta-Pipe` DSL** | Define a compact, line-oriented pipe/constraint DSL with lazy grammar lookup via `inspect(topic=...)`. | No existing standard avoids `(x, y)` coordinate guessing, UUID management, or imperative GUI scripting. | **`Sculta-2D`**, **`Sculta-EDA`**, **`Sculta-Motion`**, **`Sculta-Img`**, **`Sculta-Audio`** |
 
+### 3.1 Formal Language Budget (Syntax Class × Computability Class)
+
+Pretraining exposure and solver burden are orthogonal: target/assembly formats (`SVG`, `OOXML`, `KiCad S-expr`, `PDF` ops) have high pretraining exposure yet fail single-pass autoregressive synthesis because they force raw coordinate and UUID prediction, while intent-level solver languages (`Typst`, `HTML+CSS`, `Vega-Lite`, `SQL`) delegate global layout/query planning—replacing them incurs pure *DSL tax*. Surface parsing (Axis A, Chomsky hierarchy) must also stay separated from evaluation computability (Axis B):
+
+| Axis A: Surface Syntax | Axis B: Evaluation Computability | Typical Suite Role | Termination & Lint Tractability |
+| :--- | :--- | :--- | :--- |
+| Type 3 Regular / Type 2 unambiguous CFG | `ground_data` | Policy manifests, `.sculta-meta.json` sidecars, frozen snapshots | Always terminates; direct static validation |
+| Type 2 unambiguous CFG | `declarative_relational` | Tier 1/2 query & chart specs (SQL, Vega-Lite) | Decidable planning over finite schemas/data |
+| Type 2 unambiguous CFG *(Type 1 checks outside parser)* | `total_bounded` *(Sub-Turing)* | Custom Tier 3 `Sculta-Pipe` DSLs (`Sculta-2D`, `EDA`, `Motion`, `Img`, `Audio`) | Guaranteed termination, exact provenance, decidable ground-IR linting |
+| Extended CFG / host syntax | `turing_complete_contained` *(uncontained Type 0 excluded)* | Wrapped pretrained Type 0 hosts (`Typst` in `Sculta-Doc`) | Contained via sandbox, fuel cap, and post-eval concrete IR linting |
+
+**Rule of the Sub-Turing Custom DSL:**
+1. **Never invent a Type 0 Tier 3 DSL.** Custom synthesis languages must not require Turing-complete execution to express closed-world artifacts.
+2. **Cap custom Tier 3 DSLs** at an unambiguous CFG + separate static semantic pass (Type 1 type/port/unit checks outside the parser) + `total_bounded` evaluation with **zero branching on solved coordinates** (no `while`, unbounded recursion, or mutable globals).
+3. **Require 3 containment controls** on wrapped pretrained Type 0 hosts: (a) sandbox/root-jail (no network/arbitrary filesystem escape), (b) deterministic fuel/iteration cap, and (c) post-eval concrete IR linting with semantic scope markers (informed by Typst lessons in [docs/07-sculta-doc-correctness-review.md](./07-sculta-doc-correctness-review.md)).
+4. **Audit declared budgets mechanically** via [docs/language-map.json](./language-map.json) and `python3 scripts/query_language_map.py audit-power` under `make check` (validates each language's declared syntax/semantics class, containment keywords, lint IR seam, and external-oracle entries; it does not prove host runtime behavior, which stays covered by crate tests and external oracles).
+
+For deeper theoretical framing and the planned research white paper (`docs/10-research-whitepaper.md`), see [docs/09-methodology-formalism-and-whitepaper-plan.md](./09-methodology-formalism-and-whitepaper-plan.md).
+
 ---
 
 ## 4. The Shared "Sculta Protocol" (`sculta-core`)
@@ -152,6 +171,17 @@ When violations or inspected facts exist, tools return the standardized JSON env
 | `BUNDLE_BUDGET` | `Web` *(Stage 3E planned)* | Static CSS/JS/font weight ceilings exceeded or unreferenced bundled font files |
 
 *Location extension (Stage 3D/3E planned):* `sculta-lint`'s `Location` struct (currently `page`, `line`, `bbox`) gains optional `viewport`, `ui_state`, and `route`/`selector` fields for multi-viewport and finite-state checks.
+
+#### 4.3.1 Four-Layer Quality Separation
+
+To cap structural defects without turning subjective aesthetics into rollback churn, every suite quality mechanism belongs to one of four layers:
+
+| Layer | Responsibility & Examples | Enforcement & Exit Behavior | Admission / Guardrail Rule |
+| :--- | :--- | :--- | :--- |
+| **Layer 1 · Hard Structural Invariants** | Mathematically decidable defects (`OVERFLOW`, `COLLISION`, WCAG `CONTRAST`, `ERC_ERROR`/`DRC_ERROR`, semantic page ownership, `SCALE_INTEGRITY` bar zero/lie factor) | `severity: "error"`, exit `3`, atomic CoW rollback | Must supply a concrete failing counterexample **and** a valid neighbor before admission |
+| **Layer 2 · Declared Policy & Soft Hygiene** | (a) Author-declared specs (`PAGE_COUNT_MISMATCH`, `DESIGN_TOKEN_DRIFT`, declared `EVIDENCE_COMPLETENESS`); (b) soft heuristics (`ALIGNMENT` 1–5pt jitter, whitespace density, `DATA_INK_HYGIENE`) | (a) `error` only when explicitly declared; (b) `warning` only (never auto-rollback) | Never fail undeclared style preferences; avoid dogmatic aesthetic bans |
+| **Layer 3 · Encoded Aesthetic Floor** | Typography pairings, curated themes, high-craft stdlib primitives, solver objective weights, concise `inspect(topic=...)` recipes | Baked into defaults and stdlibs (zero runtime rollback cost) | Primary lever for lifting quality across both Flagship and Fast capability tiers |
+| **Layer 4 · Holistic Visual & Communication Quality** | Out-of-loop non-author blind rubrics + human review, and in-loop post-lint inline PNG proof | Diagnostic/gate signal (`sculta-bench`, visual inspection) | **Goodhart's Law guardrail:** route blind rubric shortfalls into **Layer 3**, never into Layer 1 rollback errors |
 
 ### 4.4 Cross-Tool Handoff Sidecar Spec (`.sculta-meta.json`)
 
