@@ -138,6 +138,7 @@ When violations or inspected facts exist, tools return the standardized JSON env
 | `LOUDNESS` | `Audio` | Integrated LUFS drift outside target delivery tolerance |
 | `SEAM_DISCONTINUITY` | `Img` | Tileable texture edge wrap delta above perceptual/pixel threshold |
 | `TYPOGRAPHY` | `Doc` | Font size below format legibility floor, overcrowded whitespace density, or near-empty trailing page |
+| `PAGE_COUNT_MISMATCH` | `Doc` CLI | Total compiled pages differ from the explicit `eval --expected-pages` requirement |
 | `ALIGNMENT` | `Doc` | Sibling containers exhibiting near-miss edge jitter (`1.0pt..5.0pt`) |
 | `ASSET_INTEGRITY` | `Doc` | Distorted aspect ratio, sub-floor effective DPI, malformed `.sculta-meta.json`, theme clash, or root escape |
 | `REPRODUCIBILITY` | `Doc`, Suite | Unpinned finalized date or unbumped mutation of source or accessed assets under `.sculta-lock.json` |
@@ -153,7 +154,7 @@ Whenever a `Sculta-*` tool exports an artifact consumed downstream (for example,
   "artifact_path": "architecture.svg",
   "format": "svg",
   "units": "pt",
-  "bounds": { "width": 640.0, "height": 360.0, "intrinsic_px": [1280, 720] },
+  "bounds": { "width": 640.0, "height": 360.0 },
   "semantic_anchors": {
     "ingress_gateway": { "bbox": [40.0, 120.0, 180.0, 190.0], "center": [110.0, 155.0], "ports": { "east": [180.0, 155.0] } },
     "worker_pool": { "bbox": [260.0, 100.0, 420.0, 210.0], "center": [340.0, 155.0] }
@@ -171,6 +172,8 @@ Whenever a `Sculta-*` tool exports an artifact consumed downstream (for example,
 
 *Field population rules:*
 - Visual producers (`Sculta-2D`, `Sculta-Viz`, `Sculta-Img`, `3D sculta` SVG projections) populate `bounds`, `semantic_anchors`, `palette_tokens`, and `safe_zones`.
+- `bounds.intrinsic_px` records intrinsic raster dimensions for DPI checks. Sculta-Doc ignores it when checking the DPI of a vector placement. SVG viewport dimensions and preview PNG dimensions describe different quantities.
+- Sculta-Doc contact-sheet PNG sidecars use `units: "px"`. The bounds cover the whole sheet, and each `page_N` anchor locates its rendered tile.
 - `Sculta-Audio` populates `timing_cues` (`[{ "id": "beat_01", "t_sec": 2.40, "label": "Section transition", "rms_db": -16.2 }]`).
 - `Sculta-EDA` populates `keepouts_3d` (`[{ "refdes": "USB_C1", "bbox_mm": [12.0, 0.0, 0.0, 21.0, 9.0, 3.2], "layer": "top" }]`) so 3D `sculta` cuts exact enclosure ports.
 - `Sculta-Stage` populates `bounds`, 2D projected `semantic_anchors` (from visible 3D meshes/markers so `Sculta-2D`, `Sculta-Doc`, and `Sculta-Motion` can attach callouts directly to rendered 3D plates), `safe_zones`, and optional solved 3D camera/marker coordinates for downstream web viewers.
