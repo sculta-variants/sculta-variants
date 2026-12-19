@@ -111,14 +111,14 @@ All diagnostics conform to [docs/00-suite-charter.md](./00-suite-charter.md)'s e
 - **Universal Geometry & Readability Lints:**
   - `OVERCONSTRAINED` (error): Contradictory relative/fixed constraints with exact conflicting statements named.
   - `COLLISION` (error): Text-on-node, text-on-text, text-on-edge, or unintended node-on-node intersection.
-  - `NEAR_GAP` (warning/error): Elements within `0.1..6.0px` (or tolerance threshold)—neither flush/snapped nor cleanly separated.
+  - `NEAR_GAP` (warning; Layer 2 soft hygiene): Elements within `0.1..6.0px` (or tolerance threshold)—neither flush/snapped nor cleanly separated.
   - `UNCONNECTED` (error): Dangling route endpoint, invalid port reference, or orphan component when strict topology is required.
   - `CLIPPING` (error): Geometry or label outside explicit artboard/sheet margins.
   - `CONTRAST` / `LEGIBILITY` (error/warning): WCAG contrast check and minimum font/stroke readability floor.
   - `CROSSING` (warning/metric): Reports exact edge-crossing count and offending pairs when crossing minimization fails to reach zero.
   - `EVIDENCE_COMPLETENESS` (planned Tufte hook): Enforces arrow-semantics labeling (preferring specific action verbs over generic unlabeled connectors where flow/causal roles are declared, without decorative reciprocal arrows) and exact node-ID + directed `(source_id, target_id)` edge-pair inventory parity (not just counts). See [docs/08-viz-tufte-and-web-plan.md](./08-viz-tufte-and-web-plan.md).
 - **Pack-Specific Lints:**
-  - **`arch`:** Unencrypted cross-trust-boundary flow, single points of failure (`spof=false` requirement), orphan zones, port fan-out overload.
+  - **`arch`:** Unencrypted cross-trust-boundary flow (when security boundaries are declared), single points of failure (`spof=false` requirement), orphan zones, port fan-out overload.
   - **`plan`:** BFS/A* reachability from named egress/entrance to every room (radius = wheelchair/person clearance), corridor/doorway minimum width (`CLEARANCE`), door swing collisions with fixtures/opposite doors.
   - **`cad2d`:** Open contour where closed profile required, self-intersecting loops, conflicting/unclosed dimension chains, standard sheet scale fit.
 

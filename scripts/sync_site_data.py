@@ -642,7 +642,7 @@ def _build_variants() -> list[dict[str, Any]]:
         {
             "id": "sculta-viz",
             "name": "Sculta-Viz",
-            "stage": "Stage 3C",
+            "stage": "Stage 3",
             "status": "Notional · Concept",
             "state": "planned",
             "maturity": "notional",

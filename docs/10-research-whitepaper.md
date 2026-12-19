@@ -5,6 +5,8 @@
 **Companion Artifacts:** [`language-map.json`](./language-map.json) · [`00-suite-charter.md`](./00-suite-charter.md) · [`04-benchmark-methodology.md`](./04-benchmark-methodology.md) · [`05-gate1-benchmark-report.md`](./05-gate1-benchmark-report.md) · [`07-sculta-doc-correctness-review.md`](./07-sculta-doc-correctness-review.md)  
 **License:** AGPL-3.0-only
 
+> **Draft Notice:** This paper is an active working draft under review and revision. Measurements reflect Stage 1 (`Sculta-Doc`) runs as of 2026-12-19; wording, citations, and follow-up evaluations (Section 8 and Appendix B.2) remain subject to change prior to external publication.
+
 ---
 
 ## Abstract
