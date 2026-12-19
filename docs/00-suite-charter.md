@@ -58,7 +58,7 @@ Pretraining exposure and solver burden are orthogonal: target/assembly formats (
 3. **Require 3 containment controls** on wrapped pretrained Type 0 hosts: (a) sandbox/root-jail (no network/arbitrary filesystem escape), (b) deterministic fuel/iteration cap, and (c) post-eval concrete IR linting with semantic scope markers (informed by Typst lessons in [docs/07-sculta-doc-correctness-review.md](./07-sculta-doc-correctness-review.md)).
 4. **Audit declared budgets mechanically** via [docs/language-map.json](./language-map.json) and `python3 scripts/query_language_map.py audit-power` under `make check` (validates each language's declared syntax/semantics class, containment keywords, lint IR seam, and external-oracle entries; it does not prove host runtime behavior, which stays covered by crate tests and external oracles).
 
-For deeper theoretical framing and the planned research white paper (`docs/10-research-whitepaper.md`), see [docs/09-methodology-formalism-and-whitepaper-plan.md](./09-methodology-formalism-and-whitepaper-plan.md).
+For deeper theoretical framing, literature positioning, and formal sketches, see the research white paper [docs/10-research-whitepaper.md](./10-research-whitepaper.md) (originally planned in [docs/09-methodology-formalism-and-whitepaper-plan.md](./09-methodology-formalism-and-whitepaper-plan.md)).
 
 ---
 
