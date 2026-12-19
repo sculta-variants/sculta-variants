@@ -1,4 +1,4 @@
-.PHONY: fmt clippy test check check-local check-matrix bench-gate1 bench-gate1-panel-init sync-site status
+.PHONY: fmt clippy test check check-local check-map check-matrix bench-gate1 bench-gate1-panel-init sync-site status
 
 fmt:
 	cd sculta-core && cargo fmt --all -- --check
@@ -13,7 +13,11 @@ test:
 	cd sculta-doc && cargo test --locked
 	cd sculta-bench && python3 -m unittest discover -s tests -v
 
-check: fmt clippy test
+check-map:
+	python3 scripts/query_language_map.py audit-power
+	python3 -m unittest discover -s scripts -p "test_*.py" -v
+
+check: fmt clippy test check-map
 
 check-local: fmt
 	cd sculta-core && cargo clippy --locked --workspace --all-targets -- -D warnings
@@ -22,6 +26,8 @@ check-local: fmt
 	trap 'cp "$$tmp_lock" sculta-doc/Cargo.lock && rm -f "$$tmp_lock"' EXIT; \
 	(cd sculta-doc && cargo --config ../.cargo/local-patch.toml clippy --all-targets -- -D warnings && cargo --config ../.cargo/local-patch.toml test)
 	cd sculta-bench && python3 -m unittest discover -s tests -v
+	python3 scripts/query_language_map.py audit-power
+	python3 -m unittest discover -s scripts -p "test_*.py" -v
 
 bench-gate1:
 	cd sculta-doc && cargo build --locked --release
