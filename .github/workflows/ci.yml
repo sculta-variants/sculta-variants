@@ -42,6 +42,14 @@ jobs:
           (cd sculta-core && cargo clippy --workspace --all-targets -- -D warnings)
           (cd sculta-doc && cargo clippy --all-targets -- -D warnings)
 
+      - name: Install poppler-utils (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
+      - name: Install poppler (macOS)
+        if: runner.os == 'macOS'
+        run: brew install poppler
+
       - name: Run tests (sculta-core & sculta-doc)
         run: |
           (cd sculta-core && cargo test --workspace)
@@ -65,3 +73,8 @@ jobs:
 
       - name: Run sculta-bench oracle tests
         run: cd sculta-bench && python3 -m unittest discover -s tests -v
+
+      - name: Audit compiler lowering map (check-map)
+        run: |
+          python3 scripts/query_language_map.py audit-power
+          python3 -m unittest discover -s scripts -p "test_*.py" -v
