@@ -37,8 +37,9 @@ Once `sculta-core` (Stage 1) and `Sculta-2D`'s shared backend crates (`sculta-sc
   - Sampled across keyframes and high-velocity midpoints (`dt` adaptive sampling):
   - **`COLLISION` / `CLIPPING`:** Any non-nested actors colliding or exiting viewport safe zone at any sampled time $t$.
   - **`TIMING` (Reading-Speed Dwell Check):** Computes rendered word count of on-screen captions/callouts vs. visible duration above opacity threshold; flags frames where required reading time exceeds dwell duration (e.g., `< 180 WPM` equivalent).
-  - **`TIMING` (Discontinuity / Teleport Check):** Flags sudden position/scale discontinuities across adjacent frames outside explicit cuts.
+  - **`TIMING` (Discontinuity / Teleport Check):** Flags sudden position/scale discontinuities across adjacent frames outside explicit cuts, and enforces adaptive denser sampling across abrupt transitions.
   - **`CONTRAST`:** WCAG contrast check across animated background transitions.
+  - **Shared Deterministic Playback Contract (`renderAt(t)`):** Exposes a pure `renderAt(t)` time-to-scene function shared with `Sculta-Viz` interactive web charts (identical geometry for the same `t`, fixed comparable axes across frames, broken interpolation across missing observations, and automatic static small-multiples companion sheet for `prefers-reduced-motion` and print review; see [docs/08-viz-tufte-and-web-plan.md](./08-viz-tufte-and-web-plan.md)).
 - **Crates Reused from Stages 1–2:** `sculta-core` + `sculta-scene2d` (typed 2D Semantic Scene IR, `cosmic-text` text bounds, `rstar` label/collision checks, and `tiny-skia`/`resvg` CPU frame rasterizer in a multi-threaded Rayon frame pipeline).
 - **Handoffs & Exports:**
   - Consumes `Sculta-2D`/`Sculta-Viz`/`Sculta-Img` `.svg`/`.png` + `.sculta-meta.json`, plus `Sculta-Audio` `.wav` + `timing_cues`.
@@ -51,22 +52,30 @@ Once `sculta-core` (Stage 1) and `Sculta-2D`'s shared backend crates (`sculta-sc
 
 ---
 
-## 3. `Sculta-Viz` — Linted Data Visualization & Cartography (Quick Stage Accelerator)
+## 3. `Sculta-Viz` — Scientific Visualization, Tufte Lints & Interactive Web Charts (`Stage 3C`)
 
-- **Role:** Greenfield chart synthesis engine replacing trial-and-error Matplotlib/Seaborn scripts where agents ship colliding tick labels, truncated legends, and deceptive axes.
-- **Language Strategy:** **Tier 1** — Wraps pretrained **Vega-Lite JSON** directly (zero new chart syntax) + small semantic annotation overlay (`annotate(peak(series), "Launch")`).
-- **Semantic Primitives:** Standard Vega-Lite encodings + semantic callout anchors (`peak`, `min`, `threshold`, `outlier`) + palette tokens matched to `Sculta-Doc` themes.
+- **Role:** Greenfield chart synthesis engine replacing trial-and-error Matplotlib/Seaborn scripts where agents ship colliding tick labels, truncated legends, deceptive axes, and unverified plots—covering both static print/deck figures and progressive-enhancement interactive web charts without waiting for `Sculta-Web`. See [docs/08-viz-tufte-and-web-plan.md](./08-viz-tufte-and-web-plan.md) for the full modality and turnover spec.
+- **Language Strategy:** **Tier 1 + Tier 2 Modality Packs** — Wraps pretrained **Vega-Lite JSON** directly (zero new syntax for standard charts) plus four **Tier 2 Scientific Modality Packs** lowering into `sculta-scene2d` Semantic Scene IR:
+  - **`stat`:** Raincloud (half-KDE + jittered raw points + median/IQR), beeswarm (`rstar`), ECDF & Kaplan-Meier (censored ticks + asymmetric CI bands), forest / dot-interval plots, Bland-Altman, Q-Q & residual decomposition, volcano / Manhattan (with `rstar` top-hit callout repulsion).
+  - **`field`:** Clustered annotated heatmaps + dendrograms (`sculta-route`), contour / isoline maps, vector / quiver fields, log-log PSD & spectrograms (shared with `Sculta-Audio`), perceptually uniform colormaps, explicit missing/`NaN` hatching.
+  - **`multi`:** Aligned small multiples (locked shared scales or explicit `"Independent scale"` disclosure badge), slopegraphs, contextual inline sparklines, alluvial / Sankey flows (with flow-conservation checks).
+  - **`geo`:** Thematic choropleths, area-proportional symbol maps ($\propto \sqrt{v}$ radius), cartograms, and Web Mercator area warnings.
+- **High-N Hybrid Rendering:** For dense datasets (`10k–1M` points), keeps axes, ticks, reference lines, and annotations pure vector SVG while optionally rasterizing only the interior data cloud or applying extremum-preserving decimation (M4 / LTTB)—recording exact `vector_layers` vs. `raster_layers` in `figure_contract`.
+- **Semantic Primitives:** Standard Vega-Lite encodings + semantic callout anchors (`peak`, `min`, `threshold`, `outlier`) + analytical context slots (`unit`, `denominator`/`n`, `uncertainty_def`, `missing_policy`, `source`) + palette tokens matched to `Sculta-Doc` themes.
 - **Killer Deterministic Lints (Zero-ML):**
-  - **`OCCLUSION`:** Tick-label overlap, bar/point label overlap, overplotting density score (points overlapping > threshold), truncated legend text.
-  - **`CLIPPING`:** Labels/annotations clipped outside SVG canvas bounds.
-  - **`CONTRAST` & Colorblind Safety:** Computes pairwise perceptual distance ($\Delta E_{2000}$) of categorical series colors under simulated deuteranopia/protanopia—flagging indistinguishable series.
-  - **Statistical Honesty Warnings:** Bar charts with non-zero baseline axes, dual-axis scale distortion warnings, missing axis units/titles.
-- **Crates Reused from Stages 1–2:** `sculta-core` + `sculta-scene2d` (typed 2D Semantic Scene IR, `rstar` label-collision solver, and `usvg`/`resvg`/`tiny-skia` SVG/PNG emitters).
-- **Handoffs & Exports:** Exports `.svg`, `.png`, standalone interactive `.html`, and `.sculta-meta.json` (with `semantic_anchors` per data series/callout) for embedding into `Sculta-Doc` or animating inside `Sculta-Motion`.
-- **Explicit Amputations:** No bespoke custom artistic infographics (use `Sculta-2D`), no full BI dashboard server.
+  - **`OCCLUSION` & `CLIPPING`:** Tick/bar/point label overlap, overplotting density score, truncated legend text, and canvas clipping.
+  - **`SCALE_INTEGRITY`:** Zero-baseline enforcement on bars/areas, exact-`0` bar width check, geometry-vs-data lie factor `[0.95, 1.05]` recomputed independently of printed labels, invalid log-domain (`<= 0`/`NaN`) rejection, area-vs-radius scaling check, and dual-axis / Web Mercator area warnings.
+  - **`EVIDENCE_COMPLETENESS`:** Missing units, missing denominators/`n` on rates, unnamed uncertainty definitions, silent interpolation across missing time gaps, unflagged differing scales inside small multiples, and unconserved declared flows.
+  - **`PERCEPTUAL_ENCODING` & `CONTRAST`:** Pairwise perceptual distance ($\Delta E_{2000}$) under grayscale plus protanopia/deuteranopia/tritanopia (forbidding color-only encoding), continuous colormap luminance monotonicity (flagging rainbow/jet), *smallest effective difference* floor, Unicode minus `−`, and `tnum` on numeric tables.
+  - **`DATA_INK_HYGIENE` (warning, non-dogmatic):** Decorative 3D/perspective on 2D data, clipped interval caps, redundant legends when direct end-labeling fits, and heavy clutter obscuring marks.
+- **Crates Reused from Stages 1–2:** `sculta-core` + `sculta-scene2d` (typed 2D Semantic Scene IR, `rstar` label/beeswarm/callout repulsion solver, grayscale/CVD luminance hooks, and `usvg`/`resvg`/`tiny-skia` SVG/PNG emitters) + `sculta-route` (dendrograms).
+- **Handoffs & Dual-Target Exports:**
+  - **Static:** `.svg`, `.pdf`, `.png`, and `.sculta-meta.json` (with `semantic_anchors` + optional `figure_contract`) for embedding into `Sculta-Doc` or animating inside `Sculta-Motion`.
+  - **Progressive-enhancement interactive web widget:** Embeds the **exact same static SVG** + accessible HTML `<table>` fallback + inline source JSON + `< 8 KB` zero-dependency ES runtime supporting 5 closed-world, keyboard-accessible interactions: (1) hover/arrow-key crosshair exact readout, (2) linked small-multiple & table brushing, (3) linear↔log / raw-point / cohort / sort toggles, (4) deterministic `renderAt(t)` time-scrubbing with `prefers-reduced-motion` static small-multiples fallback, and (5) semantic pan/zoom + CSV/SVG export.
+- **Explicit Amputations:** No bespoke custom artistic infographics (use `Sculta-2D`), no full BI dashboard server, no imperative charting framework lock-in.
 - **Entry / Exit Criteria:**
-  - *Entry:* Stage 1 Gate passed (`sculta-core` + R-tree overlap utilities ready).
-  - *Exit:* <2% label/legend occlusion or clipping across 25 messy real-world chart tasks vs. baseline Matplotlib/raw Vega-Lite.
+  - *Entry:* Stage 2 Gate passed (`sculta-core` + `sculta-scene2d`/`sculta-route` ready).
+  - *Exit:* **Dual-gate independent oracle** pass (Gate A numerical source-to-vector geometry parity + Gate B delivery-size/grayscale/CVD visual inspection and Playwright interactive-state checks), `< 2%` label/legend occlusion or clipping across 25 messy real-world + scientific chart tasks, and verified `figure_contract` handoff into `Sculta-Doc` / `Sculta-Motion`.
 
 ---
 
@@ -146,7 +155,7 @@ Once `sculta-core` (Stage 1) and `Sculta-2D`'s shared backend crates (`sculta-sc
 
 ---
 
-## Appendix: Optional Closed-Snapshot Data Slicer (`sculta-slice` Connector)
+## Appendix A: Optional Closed-Snapshot Data Slicer (`sculta-slice` Connector)
 
 Structured websites, databases, and connected atlases are open-world *only* when queried live over the network; a **frozen local snapshot** (`.duckdb`, `.sqlite`, `.parquet`, or static crawled JSON-LD graph) is **closed-world**. Rather than inventing a new query DSL (which triggers the DSL tax against SQL), an optional lightweight read-only connector pairs cleanly with `Sculta-Viz` and `Sculta-Doc`:
 
@@ -156,3 +165,15 @@ Structured websites, databases, and connected atlases are open-world *only* when
   2. `eval` runs read-only analytical SQL (`strict=true` enforces non-empty outputs, non-null key invariants, and explicit row caps).
   3. `tx` manages named working sets/breadcrumbs so an agent tracks explored slices cleanly without losing provenance.
   4. `export` writes tidy CSV/Parquet slices + `.sculta-meta.json` schema metadata directly into **`Sculta-Viz`** or **`Sculta-Doc`** tables.
+
+---
+
+## Appendix B: Optional Low-Priority `Sculta-Web` (`Stage 3E` — Closed-World Static Sites)
+
+Parked intentionally **after Stage 3D** so ~70% of its shared plumbing (`sculta-scene2d`, `sculta-route`, `Sculta-Viz` interactive charts, `Sculta-Stage` multi-viewport `Location`/proof strips, zero-Rust `ingest` adapters, and the Playwright oracle) already exists—preventing any drag on flagship stages. Full specification in [docs/08-viz-tufte-and-web-plan.md](./08-viz-tufte-and-web-plan.md).
+
+- **Role:** Thin `sculta-core` wrapper over an off-the-shelf pure-Rust HTML/CSS subset layout engine (`blitz-dom`/`stylo` + `taffy` + `parley` + `tiny-skia`) for verified, multi-plane, responsive, zero-build static sites (barometer: `site/` / `sculta-variants.github.io` + `DESIGN.md`).
+- **Anti-DSL-Tax 2-Step Ladder:**
+  - **Step 1 (Tier 1.5 — zero new authoring syntax):** Standard HTML + CSS + `sculta-web.json` / `DESIGN.md` frontmatter manifest (planes, breakpoints, policy ceilings, finite UI states). Lints `A11Y_VIOLATION`, `DESIGN_TOKEN_DRIFT`, `BROKEN_REF`, `BUNDLE_BUDGET`, and stateful two-plane `CONTRAST` against a headless Playwright + `axe-core` oracle (`>= 20×` inner-loop speedup, zero visual regression).
+  - **Step 2 (Tier 2 — optional, gated on Step 1 evidence):** Additive compile-away HTML custom elements (`<sc-tabs>`, `<sc-binder>`, `<sc-dialog>`, `<sc-copy-code>`, `<sc-diagram>`, `<sc-viz>`/`<sc-bar-plate>`, `<sc-data>`) emitting pre-rendered semantic HTML5 + minimal vanilla ES `app.js` + CSS with zero fallback drift (`>= 2.0×` token/ARIA win without visual regression).
+- **Explicit Amputations:** No open-world SPAs, arbitrary imperative JS, remote APIs/auth, custom hand-written CSS layout engine, or lossless import/round-tripping of arbitrary legacy HTML/CSS sites.

@@ -37,8 +37,8 @@ A custom DSL only improves LLM reliability when standard formats force agents in
 
 | Tier | Strategy | When to Choose | Suite Assignments |
 | :--- | :--- | :--- | :--- |
-| **Tier 1: Wrap Pretrained DSL** | Embed an existing deterministic language directly; add zero new syntax—deliver value via millisecond runtime, CoW `tx`, inline PNG proofs, and structural lints. | An LLM-pretrained, deterministic declarative language already exists and expresses semantics cleanly. | **`Sculta-Viz`** (Vega-Lite), Closed-Snapshot Data Slicer (DuckDB SQL) |
-| **Tier 2: Augment Pretrained DSL with Semantic Stdlib** | Keep the host grammar untouched; bundle a ~15–25 primitive standard library solving layout boilerplate and exposing semantic roles to the linter. | Base language is well known, but raw usage causes recurring layout/theme/boilerplate errors. | **`Sculta-Doc`** (Typst + `@sculta/doc` slide/grid/callout stdlib), **`Sculta-Stage`** (`sculta-stage.json` manifest + semantic framing helpers + zero-Rust stdin/stdout `ingest` adapter preserving host-owned YAML/JSON schemas) |
+| **Tier 1: Wrap Pretrained DSL** | Embed an existing deterministic language directly; add zero new syntax—deliver value via millisecond runtime, CoW `tx`, inline PNG proofs, and structural lints. | An LLM-pretrained, deterministic declarative language already exists and expresses semantics cleanly. | **`Sculta-Viz`** (base Vega-Lite; adds Tier 2 scientific packs in Stage 3C), Closed-Snapshot Data Slicer (DuckDB SQL) |
+| **Tier 2: Augment Pretrained DSL with Semantic Stdlib** | Keep the host grammar untouched; bundle a ~15–25 primitive standard library solving layout boilerplate and exposing semantic roles to the linter. | Base language is well known, but raw usage causes recurring layout/theme/boilerplate errors. | **`Sculta-Doc`** (Typst + `@sculta/doc` slide/grid/callout stdlib), **`Sculta-Stage`** (`sculta-stage.json` manifest + semantic framing helpers + zero-Rust stdin/stdout `ingest` adapter preserving host-owned YAML/JSON schemas), **`Sculta-Viz`** *(scientific packs: `stat`, `field`, `multi`, `geo`)*, **`Sculta-Web`** *(low-priority Stage 3E: Step 1 Tier 1.5 over standard HTML/CSS → Step 2 optional Tier 2 compile-away `<sc-*>` custom elements)* |
 | **Tier 3: Minimal `Sculta-Pipe` DSL** | Define a compact, line-oriented pipe/constraint DSL with lazy grammar lookup via `inspect(topic=...)`. | No existing standard avoids `(x, y)` coordinate guessing, UUID management, or imperative GUI scripting. | **`Sculta-2D`**, **`Sculta-EDA`**, **`Sculta-Motion`**, **`Sculta-Img`**, **`Sculta-Audio`** |
 
 ---
@@ -142,6 +142,16 @@ When violations or inspected facts exist, tools return the standardized JSON env
 | `ALIGNMENT` | `Doc` | Sibling containers exhibiting near-miss edge jitter (`1.0pt..5.0pt`) |
 | `ASSET_INTEGRITY` | `Doc` | Distorted aspect ratio, sub-floor effective DPI, malformed `.sculta-meta.json`, theme clash, or root escape |
 | `REPRODUCIBILITY` | `Doc`, Suite | Unpinned finalized date or unbumped mutation of source or accessed assets under `.sculta-lock.json` |
+| `SCALE_INTEGRITY` | `Doc`, `Viz`, `Web` *(planned)* | Non-zero baseline on bar/area marks, non-zero bar width for exact `0`, geometry-vs-data lie factor outside `[0.95, 1.05]`, invalid log-domain values (`<= 0`/`NaN`), radius vs. area scaling mismatch, dual-axis or Web Mercator area warnings |
+| `EVIDENCE_COMPLETENESS` | `Doc`, `Viz`, `2D`, `Motion` *(planned)* | Missing units, missing denominators/`n` on rates, unnamed uncertainty definitions, silent interpolation across missing time gaps, unflagged differing scales in small multiples, or unconserved declared flows |
+| `PERCEPTUAL_ENCODING` | `Doc`, `Viz`, `2D`, `Web` *(planned)* | Grayscale/CVD pairwise `ΔE_2000` collisions (color-only encoding), non-monotonic continuous colormaps (e.g., rainbow/jet), *smallest effective difference* floor, ASCII `-` vs. `−`, or missing `tnum` on numeric columns |
+| `DATA_INK_HYGIENE` | `Doc`, `Viz` *(planned, warning)* | Non-dogmatic warning for decorative 3D/perspective on 2D data, clipped interval caps, redundant legends where direct end-labeling fits, or heavy clutter obscuring marks |
+| `A11Y_VIOLATION` | `Web` *(Stage 3E planned)* | Broken `aria-*` references, heading skips, missing `alt`/`<title>`/`<desc>`, undersized tap targets, missing focus rings, unguarded motion, or charts lacking table/text equivalents |
+| `DESIGN_TOKEN_DRIFT` | `Web` *(Stage 3E planned)* | Violation of declared design-system policy (off-palette hex, radius ceiling, disallowed shadows, external CDN URLs, monospace prose, non-zero bar axes) |
+| `BROKEN_REF` | `Web` *(Stage 3E planned)* | Dead `#fragment` / `#variant=<id>` targets, missing local assets/fonts, or static-HTML vs. hydrated-JSON drift |
+| `BUNDLE_BUDGET` | `Web` *(Stage 3E planned)* | Static CSS/JS/font weight ceilings exceeded or unreferenced bundled font files |
+
+*Location extension (Stage 3D/3E planned):* `sculta-lint`'s `Location` struct (currently `page`, `line`, `bbox`) gains optional `viewport`, `ui_state`, and `route`/`selector` fields for multi-viewport and finite-state checks.
 
 ### 4.4 Cross-Tool Handoff Sidecar Spec (`.sculta-meta.json`)
 
@@ -178,6 +188,8 @@ Whenever a `Sculta-*` tool exports an artifact consumed downstream (for example,
 - `Sculta-EDA` populates `keepouts_3d` (`[{ "refdes": "USB_C1", "bbox_mm": [12.0, 0.0, 0.0, 21.0, 9.0, 3.2], "layer": "top" }]`) so 3D `sculta` cuts exact enclosure ports.
 - `Sculta-Stage` populates `bounds`, 2D projected `semantic_anchors` (from visible 3D meshes/markers so `Sculta-2D`, `Sculta-Doc`, and `Sculta-Motion` can attach callouts directly to rendered 3D plates), `safe_zones`, and optional solved 3D camera/marker coordinates for downstream web viewers.
 - Any versioned/finalized document may include optional `document_version` (`{ "version", "status", "date", "finalized" }`) paired with `<doc>.sculta-lock.json` for byte-identical deterministic rebuilds.
+- Quantitative charts and analytical diagrams may include optional `figure_contract` (`units`, `denominators`, `scale_type`, `uncertainty_def`, `missing_policy`, `source_data_sha256`, `vector_layers`, `raster_layers`, `alt_text`, and `qa_gates: { data_geometry, visual, formats }`) so evidence metadata travels intact into `Sculta-Doc`, `Sculta-Motion`, and `Sculta-Web` (see [docs/08-viz-tufte-and-web-plan.md](./08-viz-tufte-and-web-plan.md)).
+- Stage 3E `Sculta-Web` exports extend `.sculta-meta.json` with an optional multi-file static bundle manifest (`routes[]`, `files[]` with SHA-256 hashes, per-viewport `bounds`, exported `design_tokens`, and upstream sidecar provenance).
 
 ### 4.5 Multi-Tool Coordination Pipelines
 
@@ -198,6 +210,10 @@ flowchart LR
     VIZ -->|"chart layers + meta"| MOT["Sculta-Motion (Explainer Video)"]
     S2D_PUB -->|"diagram scenes + anchors"| MOT
     AUD["Sculta-Audio (Mastered Audio + Cues)"] -->|"WAV + timing_cues (.sculta-meta.json)"| MOT
+    VIZ -->|"interactive web chart + figure_contract"| WEB["Sculta-Web (Stage 3E Low-Priority Static Web Sink)"]
+    S2D_PUB -->|"diagrams + anchors (.svg + meta)"| WEB
+    IMG -->|"web assets + safe_zones"| WEB
+    DOC_PUB -->|"proof specimens + metadata"| WEB
   end
 
   subgraph Staging["3D Staging and Atlas Loop"]
@@ -238,11 +254,12 @@ Because this shared layer sits *below* Graphviz/DOT and *above* raw SVG, every v
 
 Rather than building a large unproven platform upfront, work proceeds in **three capital-efficient stages**, each gated by an objective benchmark against the current industry baseline (detailed in [docs/04-benchmark-methodology.md](./04-benchmark-methodology.md)):
 
-1. **Stage 1 — Quick Win (Weeks 1–4): `sculta-core` + `Sculta-Doc`**
+1. **Stage 1 — Quick Win (Weeks 1–4, plus Stage 1.5.4 — *Provisionally Closed*): `sculta-core` + `Sculta-Doc`**
    - *Why first:* Typst is already pure Rust, compiles in ~10–30 ms, exposes a deterministic internal `Frame` tree for zero-ML spatial/contrast linting, and solves a universal daily agent pain (`python-pptx` / HTML→PDF).
-   - *Funds Stage 2 by:* Proving the 4-tool + deterministic-lint loop generalizes outside 3D CAD and delivering the reusable `sculta-core` workspace.
-2. **Stage 2 — Flagship Larger Win (Months 2–4): `Sculta-2D`**
+   - *Funds Stage 2 by:* Proving the 4-tool + deterministic-lint loop generalizes outside 3D CAD and delivering the reusable `sculta-core` workspace. Provisionally closed at Stage 1.5.4 (`sculta-doc @ f366883`), unlocking Stage 2 while deferred 72-run `stratified-8` certification runs via [`sculta-bench/BATCHED_CERTIFICATION.md`](../sculta-bench/BATCHED_CERTIFICATION.md).
+2. **Stage 2 — Flagship Larger Win (Months 2–4 — *Next / Ready to Start*): `Sculta-2D`**
    - *Why second:* Harder engineering (2D constraint solver + obstacle-avoiding orthogonal router + automatic label placement), 10x wider payoff—replacing raw LLM SVG/TikZ/Mermaid/CAD boilerplate across technical figures, architecture diagrams, floor plans, mechanical drawings, and wireframes.
    - *Funds Stage 3 by:* Delivering the shared `sculta-scene2d` (Semantic 2D Scene IR, label solver, universal 2D lints, SVG/PNG emitter) and `sculta-route` (orthogonal router + Sugiyama seeder) crates and proving seamless `Sculta-2D` → `Sculta-Doc` handoffs.
 3. **Stage 3 — Compounding Verticals & Pipeline Stages (Month 5+): `Sculta-EDA`, `Sculta-Motion`, `Sculta-Viz`, `Sculta-Img`, `Sculta-Audio`, `Sculta-Stage`**
    - Built atop `sculta-core` and `Sculta-2D`'s spatial primitives to complete the **Hardware Loop**, the **Research/Explainer Publishing Loop**, and the **3D Staging & Atlas Loop**.
+   - See [docs/08-viz-tufte-and-web-plan.md](./08-viz-tufte-and-web-plan.md) for the optional **Stage 1.6** Tufte polish in `Sculta-Doc`/`site/`, expanded **Stage 3C `Sculta-Viz`** scientific modality packs and progressive-enhancement interactive web export, and low-priority **Stage 3E `Sculta-Web`** (optional appendix, validated via a 2-step Tier 1.5 → Tier 2 anti-DSL-tax ladder).

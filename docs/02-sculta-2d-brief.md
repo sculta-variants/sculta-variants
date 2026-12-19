@@ -19,7 +19,7 @@ LLMs fail systematically at raw SVG, TikZ, and coordinate-based drawing because 
 | **`arch`** | System, cloud, and software architecture diagrams | `zone` (trust boundary), `service`, `store`, `queue`, `flow(protocol:, encrypted:)` | SPOF detection, unencrypted cross-boundary `flow`, cyclic dependencies, port saturation |
 | **`plan`** | Architectural floor plans, room/campus/rack/booth layouts | `room`, `wall`, `door(swing:)`, `window`, `corridor`, `fixture`, `dim()` | BFS egress reachability, minimum corridor/doorway width (`CLEARANCE`), door-swing occlusion, area targets |
 | **`cad2d`** | 2D mechanical drawings, laser/CNC profiles, exploded callout sheets (paired with 3D `sculta`) | `poly`, `arc`, `fillet`, `hole`, `centerline`, `hatch`, `dim_linear`, `dim_rad`, `import_proj()` | Closed profile / non-self-intersection, dimension closure/redundancy, clearance tolerance, standard sheet scale fit |
-| **`wire`** | Low/mid-fi UI wireframes & responsive flow screens | `screen`, `header`, `nav`, `form_field`, `btn`, `modal`, `flow_link` | Minimum tap/click target bounds (`44x44pt` equivalent), truncation, focus-flow order, viewport clip |
+| **`wire`** | Low/mid-fi UI wireframes & responsive flow screens *(low-fi structural wireframes only; styled responsive web pages belong to optional Stage 3E `Sculta-Web`)* | `screen`, `header`, `nav`, `form_field`, `btn`, `modal`, `flow_link` | Minimum tap/click target bounds (`44x44pt` equivalent), truncation, focus-flow order, viewport clip |
 
 ---
 
@@ -87,7 +87,7 @@ dim(lab.north_wall, label="4.50 m")
 5. **Spatial Index & Vector/Raster Pipeline (`rstar`, `usvg`, `resvg`, `tiny-skia`, `dxf`):**
    - Runs O(n log n) spatial overlap/near-gap queries directly on the solved scene graph, then emits deterministic SVG, DXF, PDF, CPU-rendered inline PNG proof, and `.sculta-meta.json`.
 
-**Workspace Crate Split (Stage 3 Reuse Boundary):** Stage 2 organizes the engine into three crates rather than one monolith: **`sculta-scene2d`** (typed 2D Semantic Scene IR, `cosmic-text` glyph measurement, `rstar` label-collision solver, universal 2D spatial/contrast lints, SVG/PNG/`.sculta-meta.json` emitters—consumed across `Sculta-2D`, `Sculta-EDA`, `Sculta-Viz`, `Sculta-Motion`, and `Sculta-Stage`), **`sculta-route`** (Hanan/visibility A* orthogonal router + optional Sugiyama hierarchical rank seeder—reused by `Sculta-EDA` and `Sculta-Stage` leaders), and **`sculta-2d`** (the linear constraint solver, pipe DSL, and five domain packs).
+**Workspace Crate Split (Stage 3 Reuse Boundary):** Stage 2 organizes the engine into three crates rather than one monolith: **`sculta-scene2d`** (typed 2D Semantic Scene IR, `cosmic-text` glyph measurement, `rstar` label-collision solver + point/beeswarm/callout repulsion and grayscale/CVD luminance hooks reused by Stage 3C `Sculta-Viz`, universal 2D spatial/contrast lints, SVG/PNG/`.sculta-meta.json` emitters—consumed across `Sculta-2D`, `Sculta-EDA`, `Sculta-Viz`, `Sculta-Motion`, and `Sculta-Stage`), **`sculta-route`** (Hanan/visibility A* orthogonal router + optional Sugiyama hierarchical rank seeder—reused by `Sculta-EDA`, `Sculta-Viz` dendrograms, and `Sculta-Stage` leaders), and **`sculta-2d`** (the linear constraint solver, pipe DSL, and five domain packs).
 
 ---
 
@@ -103,6 +103,7 @@ All diagnostics conform to [docs/00-suite-charter.md](./00-suite-charter.md)'s e
   - `CLIPPING` (error): Geometry or label outside explicit artboard/sheet margins.
   - `CONTRAST` / `LEGIBILITY` (error/warning): WCAG contrast check and minimum font/stroke readability floor.
   - `CROSSING` (warning/metric): Reports exact edge-crossing count and offending pairs when crossing minimization fails to reach zero.
+  - `EVIDENCE_COMPLETENESS` (planned Tufte hook): Enforces arrow-semantics labeling (preferring specific action verbs over generic unlabeled connectors where flow/causal roles are declared, without decorative reciprocal arrows) and exact node-ID + directed `(source_id, target_id)` edge-pair inventory parity (not just counts). See [docs/08-viz-tufte-and-web-plan.md](./08-viz-tufte-and-web-plan.md).
 - **Pack-Specific Lints:**
   - **`arch`:** Unencrypted cross-trust-boundary flow, single points of failure (`spof=false` requirement), orphan zones, port fan-out overload.
   - **`plan`:** BFS/A* reachability from named egress/entrance to every room (radius = wheelchair/person clearance), corridor/doorway minimum width (`CLEARANCE`), door swing collisions with fixtures/opposite doors.

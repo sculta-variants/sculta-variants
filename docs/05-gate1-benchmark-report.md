@@ -4,6 +4,8 @@
 **Suite:** [`sculta-bench/suites/gate1_doc_20.json`](../sculta-bench/suites/gate1_doc_20.json) (`v1.0.0`, 20 tasks across 4 categories)  
 **Harness:** [`sculta-bench/runners/gate1_bench.py`](../sculta-bench/runners/gate1_bench.py) & [`sculta-doc bench`](../sculta-doc/src/bench.rs)
 
+> **Stage 1.5.4 Provisional Closeout Addendum (`sculta-doc @ f366883`):** The tables below preserve the historical **v1.0** Week 4 baseline. Stage 1.5.4 provisionally closed on updated systems (`20/20` Poppler oracle, `5.42 ms` warm p50 = `165.01×` vs Chrome PDF+PNG `894.22 ms`, `595` MCP schema tokens) and `smoke-3` Flagship/Fast canaries (`9/9` = `100%`, `0` timeouts; `2.53×` tok/pass & `4.24/5` blind visual Flagship; `2.06×`, `$0.1866`/pass & `4.21/5` Fast). Deferred full 72-run `stratified-8` certification is tracked in [`../sculta-bench/BATCHED_CERTIFICATION.md`](../sculta-bench/BATCHED_CERTIFICATION.md).
+
 ---
 
 ## 1. Host & Toolchain Environment
