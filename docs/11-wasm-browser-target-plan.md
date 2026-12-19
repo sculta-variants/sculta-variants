@@ -65,11 +65,11 @@ Rather than maintaining ad-hoc WASM forks per tool, introduce four small seams o
   - Return all outputs (`.svg`, `.dxf`, `.pdf`, `.png`, `.sculta-meta.json`, `LintReport`, `SourceProvenance` conflict spans) strictly as in-memory bytes/JSON.
 - **Target Payoff:** Closest footprint to original 3D `sculta` (~1–3 MB Brotli excluding fetched fonts), making `sculta-2d-wasm` the strongest candidate for the suite's **first browser playground** and `npx` zero-install WASM MCP package.
 
-### 3.3 `Sculta-EDA` (Stage 3A — [./03-stage3-portfolio-briefs.md](./03-stage3-portfolio-briefs.md))
+### 3.3 `Sculta-EDA` (Stage 3A — [./03-stage3-portfolio-briefs.md](./03-stage3-portfolio-briefs.md) · [./12-sculta-eda-architecture-notes.md](./12-sculta-eda-architecture-notes.md))
 
-- **Stack Fit:** Inherits `sculta-scene2d` + `sculta-route` directly; netlist parsing, `ERC_ERROR` / `DRC_ERROR` checks, and all exporters (`.kicad_sch`, `.kicad_pcb`, Gerber/Excellon zips, SPICE netlists, SVG/PNG proofs, and `.sculta-meta.json` `keepouts_3d`) are pure Rust.
-- **Key WASM Detail:** Package standard symbol/footprint libraries as compact read-only bundles fetched lazily into `AssetStore` rather than scanning local KiCad install paths. Keep the external `kicad-cli` verification oracle native/CI-only.
-- **Browser Payoff:** Enables a zero-install in-browser hardware loop where `Sculta-EDA` WASM runs ERC/DRC and emits `keepouts_3d` straight into **3D `sculta` WASM** in the same tab to cut matching enclosure ports, then packages Gerbers + `.kicad_*` + `.step` for download.
+- **Stack Fit:** Inherits `sculta-scene2d` + `sculta-route` for **schematics and board proof renders**, keeping `sculta-route` clean of multi-layer PCB routing. Phase **`3A.1` (v1)**—typed part catalog resolution, `Semantic Netlist IR` ERC, 2.5D placement + bidirectional `keepouts_3d` with 3D `sculta`, Specctra `.dsn`/deterministic-UUID `.kicad_pcb` export, SPICE/SVG/PNG proofs, and Stage 4 DRC/physics-proxy auditing—is 100% pure Rust and WASM-ready from Day 1.
+- **Phase `3A.2` & Key WASM Detail:** `3A.2` (v2) adds the dedicated pure-Rust physics-critical pre-router, Pathfinder general PCB router, and 2.5D pour engine for full zero-install browser routing. Package standard symbol/footprint libraries as compact read-only bundles fetched lazily into `AssetStore` rather than scanning local KiCad install paths. Keep optional external Specctra/Freerouting and the `kicad-cli` verification oracle native/CI-only.
+- **Browser Payoff:** Enables a zero-install in-browser hardware loop where `Sculta-EDA` WASM runs ERC/DRC + physics-proxy checks and exchanges `keepouts_3d` ↔ `board_outline` straight with **3D `sculta` WASM** in the same tab to cut matching enclosure ports, then packages Gerbers + `.kicad_*` + `.step` for download.
 
 ### 3.4 `Sculta-Viz` (Stage 3C — Two-Layer Browser Model — [./08-viz-tufte-and-web-plan.md](./08-viz-tufte-and-web-plan.md))
 

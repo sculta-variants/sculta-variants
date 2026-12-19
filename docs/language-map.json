@@ -228,6 +228,28 @@
       "status": "planned"
     },
     {
+      "id": "sculta_eda_netlist_ir",
+      "name": "Sculta-EDA Canonical Semantic Netlist IR",
+      "role": "semantic_ir",
+      "pretraining_exposure": "none",
+      "syntax_class": "binary",
+      "semantics_class": "ground_data",
+      "needs_global_solver": false,
+      "owner": "sculta-eda",
+      "status": "planned"
+    },
+    {
+      "id": "sculta_eda_board_ir",
+      "name": "Sculta-EDA 2.5D Placed & Routed Board IR",
+      "role": "solved_ir",
+      "pretraining_exposure": "none",
+      "syntax_class": "binary",
+      "semantics_class": "ground_data",
+      "needs_global_solver": false,
+      "owner": "sculta-eda",
+      "status": "planned"
+    },
+    {
       "id": "sculta_dsp_graph_ir",
       "name": "Resolved DSP Signal Graph & Timeline IR",
       "role": "semantic_ir",
@@ -589,17 +611,17 @@
       "id": "sculta_eda",
       "label": "Sculta-EDA (Schematics & PCB Layout)",
       "from": "sculta_pipe_eda",
-      "through_irs": ["sculta_route_graph", "sculta_scene2d"],
+      "through_irs": ["sculta_eda_netlist_ir", "sculta_route_graph", "sculta_scene2d", "sculta_eda_board_ir"],
       "to": ["kicad_sexpr", "gerber_excellon", "spice_netlist", "svg", "pdf", "png"],
       "tool": "sculta-eda",
       "tier": "tier_3",
       "status": "planned",
-      "solver_value_add": "Symbolic pin-to-net addressing eliminating UUID/mm guesswork, decoupling/diff-pair constraints, multi-layer routing, ERC/DRC lints, and 3D keepout export.",
-      "lints_attached_at": "sculta_scene2d",
+      "solver_value_add": "Typed part-catalog resolution, Semantic Netlist IR ERC, sculta-route/sculta-scene2d schematic projection, 2.5D constrained placement with bidirectional 3D keepouts, pluggable PCB routing (critical pre-route + Rust Pathfinder or Specctra DSN/SES), and Board IR DRC + physics-proxy lints.",
+      "lints_attached_at": "sculta_eda_board_ir",
       "sidecar": "sculta_meta_v1",
       "external_oracle": {
         "target": "kicad_sexpr",
-        "verifier": "kicad-cli headless ERC/DRC verification"
+        "verifier": "kicad-cli headless ERC/DRC verification (Layer 1) + independent EE placement/physics review rubric (Layer 4)"
       },
       "replaces_baselines": ["raw_kicad_sexpr_baseline"]
     },
@@ -951,13 +973,13 @@
       "description": "Shared typed 2D scene graph (sculta_id, role, bbox, z-order, paint), cosmic-text measurement, rstar repulsion/label solver, CVD luminance hooks, and SVG/PNG emitters avoiding N x M translators.",
       "fan_in": 6,
       "fan_out": 11,
-      "lint_layers": ["OVERFLOW", "COLLISION", "NEAR_GAP", "CONTRAST", "CLIPPING", "CROSSING", "OCCLUSION", "SCALE_INTEGRITY", "EVIDENCE_COMPLETENESS", "PERCEPTUAL_ENCODING", "ERC_ERROR", "DRC_ERROR", "TIMING"]
+      "lint_layers": ["OVERFLOW", "COLLISION", "NEAR_GAP", "CONTRAST", "CLIPPING", "CROSSING", "OCCLUSION", "SCALE_INTEGRITY", "EVIDENCE_COMPLETENESS", "PERCEPTUAL_ENCODING", "TIMING"]
     },
     {
       "id": "sculta_route_graph",
       "name": "sculta-route Orthogonal & Hierarchical Graph IR",
       "kind": "semantic_ir",
-      "description": "Shared Hanan/visibility A* orthogonal router and optional Sugiyama hierarchical rank seeder beneath Sculta-2D, Sculta-EDA, Sculta-Viz dendrograms, and Sculta-Stage leader lines.",
+      "description": "Shared Hanan/visibility A* orthogonal router and optional Sugiyama hierarchical rank seeder beneath Sculta-2D, Sculta-EDA schematics, Sculta-Viz dendrograms, and Sculta-Stage leader lines.",
       "fan_in": 4,
       "fan_out": 9,
       "lint_layers": ["UNCONNECTED", "CROSSING", "CLEARANCE"]

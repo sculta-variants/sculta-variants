@@ -6,23 +6,32 @@ Once `sculta-core` (Stage 1) and `Sculta-2D`'s shared backend crates (`sculta-sc
 
 ## 1. `Sculta-EDA` — Schematics & PCB Layouts (High-Moat Vertical)
 
-- **Role:** Greenfield replacement for raw KiCad S-expression editing (`.kicad_sch` / `.kicad_pcb` manual UUIDs + coordinates) and fragile GUI EDA scripting.
-- **Language Strategy:** **Tier 3** (`Sculta-Pipe` symbolic netlist + constraint layout DSL).
+- **Role:** Greenfield replacement for raw KiCad S-expression editing (`.kicad_sch` / `.kicad_pcb` manual UUIDs + coordinates) and fragile GUI EDA scripting. Ships as **one package** (`sculta-eda` repo, binary, and 4-tool MCP shell) structured internally as **four progressive-lowering compiler stages** across two internal IRs (`Semantic Netlist IR` and `2.5D Placed & Routed Board IR`) so stages can be swapped, audited independently, or split into standalone products later without a rewrite. See [docs/12-sculta-eda-architecture-notes.md](./12-sculta-eda-architecture-notes.md).
+- **Language Strategy:** **Tier 3** (`Sculta-Pipe` Sub-Turing symbolic netlist + constraint layout DSL) paired with a closed-world **typed part/pinout catalog** ingested from KiCad `.kicad_sym` / `.kicad_mod` (electrical pin types, voltage limits, 3D heights) and queried lazily via `inspect(topic="part:...")` so agents never guess pin numbers.
 - **Semantic Primitives:**
-  - `part(refdes, footprint, lib)` / `block("power_buck") { ... }`
+  - `part(refdes, footprint, lib)` / `block("power_buck") { ... }` (hierarchy + left-to-right / rails-up hints keep projected schematics readable)
   - Symbolic pin-to-net pipe chains: `mcu.TX -> shift.A1 | pullup(10k, rail="3V3")`
-  - Constraint placement & differential pairs: `decouple(cap=100nF, pin=mcu.VDD, max_dist=3mm)`, `diff_pair(usb.DP, usb.DM, z0=90ohm)`, `keepout(zone="antenna", layers="all")`
-- **Killer Deterministic Lints (Zero-ML):**
-  - **`ERC_ERROR`:** Floating input pins, two output pins shorted, unconnected power flags, voltage-domain mismatches (e.g., 5V output wired directly to 3.3V-max input), missing decoupling caps exceeding pin distance limits.
-  - **`DRC_ERROR`:** Trace-to-trace / pad-to-pad clearance, trace width below current-carrying ampacity rule, unrouted nets (`UNCONNECTED`), silkscreen-over-exposed-pad overlap, keepout violations, drill-to-edge minimum margin.
-- **Crates Reused from Stages 1–2:** `sculta-core` (MCP/CoW `tx`/lint/PNG), `sculta-scene2d` (`rstar` spatial clearance, `cosmic-text` silkscreen/schematic label measurement, SVG/PNG emitters), and `sculta-route` (Sugiyama block seeding + A* grid/octilinear router adapted for multi-layer PCB tracks and vias).
+  - Placement & physics-intent rules: `decouple(cap=100nF, pin=mcu.VDD, max_dist=3mm)`, `diff_pair(usb.DP, usb.DM, z0=90ohm)`, `hot_loop(...)`, `kelvin_sense(...)`, `keepout(zone="antenna", layers="all")`
+- **Internal Stages & IR Seam:**
+  1. **Electrical Frontend (`Semantic Netlist IR`):** Typed part resolution, voltage domains, BOM, and `ERC_ERROR`; projects readable schematics via `sculta-route` + `sculta-scene2d`.
+  2. **2.5D Placement Solver (`Placed Board IR`):** Block partitioning, courtyard non-overlap, mechanical edge pins, proximity budgets, optional declarative `layout.lock.json` overrides, bidirectional `keepouts_3d` ↔ `board_outline` exchange with 3D `sculta`, and deterministic-UUID unrouted `.kicad_pcb` export (`hash("power_buck.C1")`).
+  3. **Pluggable Routing & Pours:** (3a) physics-critical pre-router (hot loops, decoupling stubs, crystals, diff pairs — locked); (3b) general signal router (pluggable: pure-Rust Pathfinder, Specctra `.dsn`/`.ses` / Freerouting, or manual KiCad); (3c) 2.5D polygon copper zone pours and stitching vias.
+  4. **Physical & Physics-Proxy Audit (`Routed Board IR`):** Runs stock DRC + deterministic physics-proxy lints identically over internal builds **or** externally/human-routed `.kicad_pcb` files paired with `.sculta-meta.json` electrical intent.
+- **Killer Deterministic Lints (Zero-ML, Attached at True Mathematical IR):**
+  - **`ERC_ERROR` (`Semantic Netlist IR`):** Floating input pins, two output pins shorted, unconnected power flags, voltage-domain mismatches (e.g., 5V output wired directly to 3.3V-max input), missing decoupling declarations.
+  - **`DRC_ERROR` (`Routed Board IR`):** Trace-to-trace / pad-to-pad clearance, trace width below current-carrying ampacity rule, unrouted nets (`UNCONNECTED`), silkscreen-over-exposed-pad overlap, keepout violations, drill-to-edge minimum margin, and courtyard/3D-fit violations on `Placed Board IR`.
+  - **Physics-Proxy Subcodes (`Routed Board IR`, beyond stock DRC):** `RETURN_PATH_SPLIT` (trace crosses reference-plane split or layer-changes without a stitching via), `HOT_LOOP_AREA` (enclosed 2D area of declared switching loops), `DECOUPLING_IMPEDANCE` (actual copper trace length + via count), `DIFF_PAIR_SKEW` / `UNCOUPLED_LEN`, `CROSSTALK_RUN` (parallel aggressor/victim run length), `KELVIN_TOPOLOGY` (sense trace taps target pad rather than high-current trunk), and `VIA_AMPACITY`.
+- **Crates Reused from Stages 1–2:** `sculta-core` (MCP/CoW `tx`/lint/PNG), `sculta-scene2d` (`rstar` spatial clearance, `cosmic-text` silkscreen/schematic label measurement, schematic and top/bottom board PNG proofs), and `sculta-route` (**schematics only** — Sugiyama + orthogonal routing; multi-layer PCB routing lives in a separate Stage 3 pluggable PCB router crate, never stretched onto `sculta-route`).
 - **Handoffs & Exports:**
-  - Exports `.kicad_sch`, `.kicad_pcb`, SPICE netlist, Gerber/Excellon fabrication zips, schematic `.svg`/`.pdf`, and layered top/bottom PNG proofs.
-  - Emits `.sculta-meta.json` populated with `keepouts_3d` (board outline + tall components + connector port rects) so **3D `sculta`** cuts matching enclosure apertures automatically.
-- **Explicit Amputations:** No full SPICE analog transient/RF EM field simulation, no importing/round-tripping messy legacy proprietary Altium/OrCAD binaries.
+  - Exports `.kicad_sch`, deterministic-UUID `.kicad_pcb`, Specctra `.dsn`/`.ses`, SPICE netlist, Gerber/Excellon fabrication zips, schematic `.svg`/`.pdf`, and layered top/bottom PNG proofs.
+  - Accepts optional declarative `layout.lock.json` placement overrides and emits/consumes bidirectional `.sculta-meta.json` (`keepouts_3d` out to **3D `sculta`** for enclosure apertures, optional enclosure-driven `board_outline`/port constraints in from **3D `sculta`**, and electrical-intent metadata for external-route auditing).
+- **Explicit Amputations:** No full SPICE analog transient/RF EM field simulation, no importing/round-tripping messy legacy proprietary Altium/OrCAD binaries, and **no fragile bi-directional decompilation** of arbitrary manual GUI `.kicad_pcb` edits back into DSL source.
+- **Phased Delivery (`3A.1` → `3A.2`):**
+  - **`3A.1` (v1):** Stages `1 + 2 + 4` + Specctra `.dsn`/`.ses` & deterministic-UUID KiCad export (full electrical semantics, typed part catalog, ERC, schematic projection, 2.5D placement, bidirectional 3D `sculta` loop, and physics-proxy auditing over routed boards).
+  - **`3A.2` (v2):** Stage `3` pure-Rust physics-critical pre-router, Pathfinder general PCB router, and 2.5D copper pour engine (completing zero-install browser WASM synthesis).
 - **Entry / Exit Criteria:**
-  - *Entry:* Stage 2 Gate passed (`Sculta-2D` router + clearance kernel verified).
-  - *Exit:* 100% ERC/DRC pass validated independently by headless `kicad-cli` across 15 reference boards (power, MCU+USB-C, sensor breakout, 4-layer mixed-signal).
+  - *Entry:* Stage 2 Gate passed (`Sculta-2D` schematic router + `sculta-scene2d` clearance kernel verified).
+  - *Exit:* `100%` ERC/DRC pass validated independently by headless `kicad-cli` + zero Layer 1 physics-proxy violations + passing Layer 4 blind EE placement/return-path/schematic-readability review across 15 reference boards (power, MCU+USB-C, sensor breakout, 4-layer mixed-signal).
 
 ---
 

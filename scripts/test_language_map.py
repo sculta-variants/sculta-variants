@@ -139,6 +139,27 @@ class TestLanguageMapCanonical(unittest.TestCase):
         self.assertEqual(canon["status"], "planned")
         self.assertEqual(canon["owner"], "sculta-stage")
 
+    def test_sculta_eda_uses_netlist_and_board_irs(self) -> None:
+        lw = _lowering_by_id(self.data, "sculta_eda")
+        self.assertEqual(
+            lw["through_irs"],
+            ["sculta_eda_netlist_ir", "sculta_route_graph", "sculta_scene2d", "sculta_eda_board_ir"],
+        )
+        self.assertEqual(lw["lints_attached_at"], "sculta_eda_board_ir")
+        netlist_ir = _lang_by_id(self.data, "sculta_eda_netlist_ir")
+        self.assertEqual(netlist_ir["role"], "semantic_ir")
+        self.assertEqual(netlist_ir["status"], "planned")
+        self.assertEqual(netlist_ir["owner"], "sculta-eda")
+        board_ir = _lang_by_id(self.data, "sculta_eda_board_ir")
+        self.assertEqual(board_ir["role"], "solved_ir")
+        self.assertEqual(board_ir["status"], "planned")
+        self.assertEqual(board_ir["owner"], "sculta-eda")
+        scene2d_waist = next(
+            nw for nw in self.data["narrow_waists"] if nw["id"] == "sculta_scene2d"
+        )
+        self.assertNotIn("ERC_ERROR", scene2d_waist["lint_layers"])
+        self.assertNotIn("DRC_ERROR", scene2d_waist["lint_layers"])
+
     def test_cli_audit_power_exit_codes(self) -> None:
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):

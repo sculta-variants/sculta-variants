@@ -148,7 +148,7 @@ When violations or inspected facts exist, tools return the standardized JSON env
 | `NEAR_GAP` | `2D`, `3D`, `Stage` | Elements within suspicious near-contact gap (neither snapped nor clearly separated) |
 | `UNCONNECTED` | `2D`, `EDA`, `Stage` | Dangling port, broken connector, floating net, or unreachable architectural room |
 | `ERC_ERROR` | `EDA` | Electrical rule failure (power short, floating input, voltage domain mismatch) |
-| `DRC_ERROR` | `EDA` | Physical PCB design rule failure (trace width, keepout violation, drill/pad clearance) |
+| `DRC_ERROR` | `EDA` | Physical PCB design rule failure (trace width/ampacity, keepout violation, drill/pad clearance, and declared physics-proxy rules: return-path continuity, hot-loop area, decoupling impedance, diff-pair skew, crosstalk, Kelvin sense) |
 | `CLIPPING` | `Img`, `Audio`, `Motion`, `Doc`, `Stage` | Out-of-gamut/peak sample clipping (`> -1.0 dBTP` audio or channel saturation) or viewport truncation |
 | `TIMING` | `Motion`, `Audio`, `Stage` | Reading-speed dwell-time shortfall, keyframe teleport jump, or splice click discontinuity |
 | `OCCLUSION` | `Viz`, `2D`, `Stage` | Marker/label occlusion density above threshold, buried 3D target, or unreadable axis ticks |
@@ -215,7 +215,7 @@ Whenever a `Sculta-*` tool exports an artifact consumed downstream (for example,
 - `bounds.intrinsic_px` records intrinsic raster dimensions for DPI checks. Sculta-Doc ignores it when checking the DPI of a vector placement. SVG viewport dimensions and preview PNG dimensions describe different quantities.
 - Sculta-Doc contact-sheet PNG sidecars use `units: "px"`. The bounds cover the whole sheet, and each `page_N` anchor locates its rendered tile.
 - `Sculta-Audio` populates `timing_cues` (`[{ "id": "beat_01", "t_sec": 2.40, "label": "Section transition", "rms_db": -16.2 }]`).
-- `Sculta-EDA` populates `keepouts_3d` (`[{ "refdes": "USB_C1", "bbox_mm": [12.0, 0.0, 0.0, 21.0, 9.0, 3.2], "layer": "top" }]`) so 3D `sculta` cuts exact enclosure ports.
+- `Sculta-EDA` populates bidirectional mechanical handoffs (`keepouts_3d` out to 3D `sculta`: `[{ "refdes": "USB_C1", "bbox_mm": [12.0, 0.0, 0.0, 21.0, 9.0, 3.2], "layer": "top" }]`, plus optional enclosure-driven `board_outline`/port constraints in from 3D `sculta`) alongside electrical-intent metadata enabling Stage 4 audit of externally routed `.kicad_pcb` files.
 - `Sculta-Stage` populates `bounds`, 2D projected `semantic_anchors` (from visible 3D meshes/markers so `Sculta-2D`, `Sculta-Doc`, and `Sculta-Motion` can attach callouts directly to rendered 3D plates), `safe_zones`, and optional solved 3D camera/marker coordinates for downstream web viewers.
 - Any versioned/finalized document may include optional `document_version` (`{ "version", "status", "date", "finalized" }`) paired with `<doc>.sculta-lock.json` for byte-identical deterministic rebuilds.
 - Quantitative charts and analytical diagrams may include optional `figure_contract` (`units`, `denominators`, `scale_type`, `uncertainty_def`, `missing_policy`, `source_data_sha256`, `vector_layers`, `raster_layers`, `alt_text`, and `qa_gates: { data_geometry, visual, formats }`) so evidence metadata travels intact into `Sculta-Doc`, `Sculta-Motion`, and `Sculta-Web` (see [docs/08-viz-tufte-and-web-plan.md](./08-viz-tufte-and-web-plan.md)).
@@ -273,8 +273,8 @@ Rather than standardizing on a Graphviz/DOT rendering DSL (which fits only graph
 
 | Crate | Responsibility | Downstream Consumers |
 | :--- | :--- | :--- |
-| `sculta-scene2d` | Typed **2D Semantic Scene IR** (the non-Typst equivalent of Typst's `Frame` tree: `sculta_id`, semantic role, bbox, z-order, paint), `cosmic-text` glyph measurement, `rstar` label-collision solver, universal 2D spatial/contrast lints, and deterministic SVG / `tiny-skia` PNG / `.sculta-meta.json` emitters | `Sculta-2D`, `Sculta-EDA`, `Sculta-Viz`, `Sculta-Motion`, `Sculta-Stage` *(2D label/callout overlays)* |
-| `sculta-route` | Hanan/visibility A* orthogonal router + optional Sugiyama hierarchical rank seeder (Graphviz-style topology layout pass) | `Sculta-2D`, `Sculta-EDA`, `Sculta-Stage` *(leader-line routing)* |
+| `sculta-scene2d` | Typed **2D Semantic Scene IR** (the non-Typst equivalent of Typst's `Frame` tree: `sculta_id`, semantic role, bbox, z-order, paint), `cosmic-text` glyph measurement, `rstar` label-collision solver, universal 2D spatial/contrast lints, and deterministic SVG / `tiny-skia` PNG / `.sculta-meta.json` emitters | `Sculta-2D`, `Sculta-EDA` *(schematics & board proofs)*, `Sculta-Viz`, `Sculta-Motion`, `Sculta-Stage` *(2D label/callout overlays)* |
+| `sculta-route` | Hanan/visibility A* orthogonal router + optional Sugiyama hierarchical rank seeder (Graphviz-style topology layout pass) | `Sculta-2D`, `Sculta-EDA` *(schematics only; multi-layer PCB routing stays separate)*, `Sculta-Stage` *(leader-line routing)* |
 
 Because this shared layer sits *below* Graphviz/DOT and *above* raw SVG, every variant keeps its domain-native authoring format (zero universal Graphviz DSL tax) while sharing one semantic linting, labeling, and rendering backend—and optional Graphviz `.dot` or Mermaid flowchart `ingest` adapters can plug straight into `sculta-route` + `sculta-scene2d` later without becoming the core DSL.
 
