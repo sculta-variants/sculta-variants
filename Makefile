@@ -30,7 +30,7 @@ check-local: fmt
 	(cd sculta-doc && cargo clippy --config ../.cargo/local-patch.toml --all-targets -- -D warnings && cargo --config ../.cargo/local-patch.toml test)
 	tmp_lock2d=$$(mktemp); cp sculta-2d/Cargo.lock "$$tmp_lock2d"; \
 	trap 'cp "$$tmp_lock2d" sculta-2d/Cargo.lock && rm -f "$$tmp_lock2d"' EXIT; \
-	(cd sculta-2d && cargo clippy --config ../.cargo/local-patch.toml --workspace --all-targets -- -D warnings && cargo --config ../.cargo/local-patch.toml test --workspace && cargo --config ../.cargo/local-patch.toml test --workspace --no-default-features && cargo clippy --config ../.cargo/local-patch.toml --workspace --target wasm32-unknown-unknown --no-default-features -- -D warnings)
+	(cd sculta-2d && cargo clippy --config ../.cargo/local-patch.toml --workspace --all-targets -- -D warnings && cargo clippy --config ../.cargo/local-patch.toml -p sculta-2d --no-default-features --features cli --all-targets -- -D warnings && cargo --config ../.cargo/local-patch.toml test --workspace && cargo --config ../.cargo/local-patch.toml test --workspace --no-default-features && cargo clippy --config ../.cargo/local-patch.toml --workspace --target wasm32-unknown-unknown --no-default-features -- -D warnings)
 	cd sculta-bench && python3 -m unittest discover -s tests -v
 	python3 scripts/query_language_map.py audit-power
 	python3 -m unittest discover -s scripts -p "test_*.py" -v
