@@ -48,6 +48,7 @@ def _build_repos() -> list[dict[str, str]]:
         ("sculta-variants", ROOT, "Umbrella repo with design charter, module briefs, and benchmark reports"),
         ("sculta-core", ROOT / "sculta-core", "Shared Rust core (undo history, layout checks, metadata files, server)"),
         ("sculta-doc", ROOT / "sculta-doc", "Document builder for decks, briefs, and posters (CLI and agent server)"),
+        ("sculta-2d", ROOT / "sculta-2d", "2D constraint layout, orthogonal router, and diagram builder (Phases 2.1–2.2; CLI and agent server)"),
         ("sculta-bench", ROOT / "sculta-bench", "Independent PDF and PowerPoint verification scripts and benchmarks"),
         ("sculta-variants.github.io", ROOT / "site", "Public website with benchmarks, examples, and roadmap"),
     ]
@@ -223,6 +224,17 @@ def _build_specimens() -> list[dict[str, Any]]:
             "caption": "Rendered with the built-in slate-dark theme. Every text span passed automatic WCAG AA contrast checks (at least 4.5:1) before export.",
             "provenance": "Benchmark fixture poster_03_kpi_dashboard.typ rendered by sculta-doc Stage 1.5.1 in memory. Exported with 0 lint errors and 0 warnings; passed the independent Poppler oracle check.",
         },
+        {
+            "id": "sculta-2d-layered-dag",
+            "tag": "SPECIMEN 04 · SCULTA-2D · PHASE 2.2",
+            "title": "Layered Bus-Bundled DAG",
+            "badge": "Phase 2.2 · 0 errors",
+            "badge_tone": "active",
+            "src": "./assets/proofs/sculta-2d-layered-dag.png",
+            "alt": "Clean-light left-to-right layered diagram produced by Sculta-2D linking Client (Web / CLI) via two parallel routed arrows (request, telemetry) to API Gateway (REST + gRPC), which routes to Job Worker (async) and Primary DB (pg17).",
+            "caption": "Rendered directly by sculta-2d from the built-in layered-auto-arranged-dag recipe (zero manual coordinates). Demonstrates Sugiyama layered seeding, Hanan A* routing with parallel bus bundling, and rstar non-overlapping edge labels.",
+            "provenance": "Shipped recipe layered-auto-arranged-dag compiled by sculta-2d @ 368b850 (Phase 2.2 figure pack, clean-light theme). Exported with 0 lint errors and 0 warnings; independent Gate 2 external oracle benchmarks are planned for Phase 2.4.",
+        },
     ]
 
 
@@ -283,7 +295,9 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
             s15_detail = (
                 f"Provisionally closed on {label_short} smoke-3 canaries: {pass_clause} "
                 f"on both Flagship ({flag_summary}){fast_summary}. "
-                "Full 72-run stratified-8 certification is deferred to a batched fail-fast run so Stage 2 can begin."
+                "Stage 1.6 Tufte polish is also shipped: pure-Typst #dot-interval, #sparkline, #slopegraph, "
+                "#small-multiples, exact-zero #bar-chart, and SCALE_INTEGRITY guards (59/59 tests, 595 MCP tokens). "
+                "Full 72-run stratified-8 certification is deferred to a batched fail-fast run."
             )
         else:
             parts = []
@@ -363,7 +377,7 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
         {
             "id": "stage-1-5",
             "label": "Stage 1.5",
-            "title": "Polish, Recipes & Fewer Retries",
+            "title": "Polish, Recipes & Stage 1.6 Tufte Visuals",
             "modules": ["sculta-doc", "sculta-bench"],
             "status": s15_status,
             "state": s15_state,
@@ -375,13 +389,15 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
             "label": "Stage 2",
             "title": "Sculta-2D & Five Diagram Packs",
             "modules": ["sculta-2d"],
-            "status": "Notional · Next",
-            "state": "queued",
-            "maturity": "notional",
+            "status": "Built · Phase 2.2",
+            "state": "active",
+            "maturity": "built",
             "detail": (
-                "Design complete; ready to start (Stage 1.5 provisionally closed). Plans a shared "
-                "2D layout and line-routing engine serving five packs: diagrams, architecture maps, "
-                "floor plans, 2D CAD brackets, and UI wireframes."
+                "Phases 2.1–2.2 built and CI-tested (sculta-scene2d, sculta-route, sculta-2d): Sub-Turing "
+                "Sculta-Pipe parser, QuickXplain conflict solver, Hanan A* obstacle-avoiding router with "
+                "parallel bus bundling, Sugiyama layered seeder, rstar edge-label solver, figure pack, "
+                "516-token MCP server, and live Sculta-Doc handoff. Remaining 4 packs (arch, plan, cad2d, "
+                "wire), DXF export, and independent Gate 2 benchmarks are next."
             ),
         },
         {
@@ -423,11 +439,12 @@ def _build_variants() -> list[dict[str, Any]]:
             "role": "Shared Rust engine used by every tool in the suite",
             "replaces": "Custom one-off agent servers, inconsistent errors, and unverified outputs",
             "tier": "Foundation",
-            "language_stack": "Rust workspace (6 small crates: history, checks, metadata, proofs, server, core)",
+            "language_stack": "Rust workspace (6 WASM-clean crates: history, checks, metadata, proofs, server, core)",
             "summary": (
                 "Gives every tool in this organization the same four commands (eval, inspect, tx, export), "
-                "automatic rollback when an edit breaks checks, fast PNG preview grids, and companion "
-                ".sculta-meta.json files that share bounds and colors across tools."
+                "automatic rollback when an edit breaks checks, fast PNG preview grids, Day-1 WASM host seams "
+                "(AssetStore, Clock), 25 canonical diagnostic codes (including Tufte scale/encoding checks), and "
+                "companion .sculta-meta.json files that share bounds and colors across tools."
             ),
             "how_it_works": (
                 "Every tool plugs into the same small engine instead of inventing its own interface. "
@@ -460,18 +477,19 @@ def _build_variants() -> list[dict[str, Any]]:
         {
             "id": "sculta-doc",
             "name": "Sculta-Doc",
-            "stage": "Stage 1 / 1.5",
-            "status": "Built · Active",
-            "state": "active",
+            "stage": "Stage 1 / 1.5 + 1.6",
+            "status": "Built · Provisional",
+            "state": "iterate",
             "maturity": "built",
             "role": "Slide decks, technical briefs, RFCs, and A1 conference posters",
             "replaces": "Fragile python-pptx pixel math, verbose LaTeX, and slow headless Chrome PDF runs",
             "tier": "Tier 2 · Typst + built-in @sculta/doc helpers",
-            "language_stack": "Pure-Rust Typst 0.15.1 + bundled open fonts (IBM Plex, JetBrains Mono) + layout checker",
+            "language_stack": "Pure-Rust Typst 0.15.1 + bundled open fonts (IBM Plex, JetBrains Mono) + layout checker + Stage 1.6 Tufte micro-visuals",
             "summary": (
-                "Turns concise text files into polished PDF, SVG, and PNG documents in a few milliseconds. "
-                "Before returning a file, it measures the exact position, size, and contrast of every text line, "
-                "image, and box so broken slides are caught immediately."
+                "Turns concise text files into polished PDF, SVG, and PNG documents in a few milliseconds "
+                "(59/59 tests, 595 MCP tokens). Stage 1.6 adds exact-zero #bar-chart, #dot-interval, #sparkline, "
+                "#slopegraph, #small-multiples, and SCALE_INTEGRITY guards. Before returning a file, it measures "
+                "the exact position, size, and contrast of every text line, image, and box so broken slides are caught immediately."
             ),
             "how_it_works": (
                 "AI models already know how to write Typst, so Sculta-Doc layers simple helpers (#cover-slide, #metric, "
@@ -520,48 +538,72 @@ def _build_variants() -> list[dict[str, Any]]:
         {
             "id": "sculta-2d",
             "name": "Sculta-2D",
-            "stage": "Stage 2",
-            "status": "Notional · Next",
-            "state": "queued",
-            "maturity": "notional",
+            "stage": "Stage 2 (Phases 2.1–2.2)",
+            "status": "Built · Phase 2.2",
+            "state": "active",
+            "maturity": "built",
+            "in_progress_note": (
+                "Phases 2.1–2.2 are built and CI-tested today (figure pack, Hanan A* router, parallel bus bundling, "
+                "Sugiyama layered seeder, rstar labeler; 205 tests). The remaining four domain packs (arch, plan, "
+                "cad2d, wire) and DXF export follow in Phase 2.3, and independent Gate 2 external oracle benchmarks are planned for Phase 2.4."
+            ),
             "role": "Clean technical diagrams, system maps, floor plans, 2D CAD, and wireframes",
             "replaces": "Guessing raw SVG coordinates, cramped Mermaid graphs, and fragile drawing scripts",
             "tier": "Tier 3 · Short directional layout language",
-            "language_stack": "Planned Rust engine split into scene layout, line routing, and 5 domain packs",
+            "language_stack": "Pure-Rust 3-crate WASM-clean workspace (sculta-scene2d, sculta-route, sculta-2d): cosmic-text glyph sizing, kasuari QuickXplain solver, Hanan A* router, rstar labeler (figure pack shipped; 4 packs in Phase 2.3)",
             "summary": (
-                "Designed to let an agent describe relationships (such as 'put Queue east of API') "
-                "instead of guessing x/y numbers, then compute clean boxes, routed arrows, and non-overlapping labels."
+                "Lets an agent describe relationships (or opt into layout(\"layered\", dir=\"lr\") auto-arrangement) "
+                "instead of guessing x/y numbers, then computes sized boxes, obstacle-avoiding bus-bundled arrows, "
+                "and non-overlapping labels (205/205 default, 189/189 no-default, 15/15 release tests; 516 MCP tokens; "
+                "195 EBNF / 240 JSON grammar tokens; WASM_TREE_CLEAN)."
             ),
             "how_it_works": (
                 "Models struggle with exact 2D coordinates because they cannot see text widths while writing code. "
-                "the tool could measure every label first, solve relative placement rules with simple math, route connectors "
-                "around boxes, and flag crowding or dead-end paths automatically across five packs (diagrams, architecture, floor plans, 2D CAD, wireframes). "
-                "Design complete and ready to start now that Stage 1.5 is provisionally closed."
+                "The tool measures every label first with cosmic-text, seeds optional hierarchical ranks via Sugiyama, "
+                "solves relative placement constraints with deterministic dyadic strengths and QuickXplain conflict reporting, "
+                "routes orthogonal connectors around obstacles with parallel bus bundling (Hanan A*), places labels "
+                "through an rstar multi-slot solver, and verifies collisions and contrast before export. "
+                "Phase 2.2 ships the figure pack today; arch, plan, cad2d, and wire follow in Phase 2.3."
             ),
             "use_cases": [
-                "Technical diagrams: state machines, memory layouts, optical paths, and block schematics with clean labels.",
-                "System maps: cloud networks, trust zones, and queues checked for unencrypted crossings or single points of failure.",
-                "Floor plans: rooms, workshops, and server racks checked for door swings, walkway widths, and exit paths.",
-                "2D CAD & wireframes: flat machined brackets (exporting DXF) and simple UI wireframes with large tap targets.",
+                "Technical diagrams (built — figure pack): state machines, layered DAGs, grouped signal paths, and callouts with clean labels.",
+                "System maps (Phase 2.3 — arch): cloud networks, trust zones, and queues checked for unencrypted crossings or single points of failure.",
+                "Floor plans (Phase 2.3 — plan): rooms, workshops, and server racks checked for door swings, walkway widths, and BFS egress.",
+                "2D CAD & wireframes (Phase 2.3 — cad2d/wire): flat machined brackets (R2010 ASCII DXF) and simple UI wireframes with large tap targets.",
             ],
             "example_snippet": (
-                'pack("arch")\n'
-                'net = zone("VPC", trust="internal") {\n'
-                '  api = service("Ingress API")\n'
-                '  q = queue("Job Queue")\n'
-                '    | east_of(api, gap=64)\n'
-                '}\n'
-                'route(\n'
-                '  api.east -> q.west,\n'
-                '  label="Enqueue",\n'
-                ')'
+                'pack("figure")\n'
+                'units("px")\n'
+                'theme("clean-light")\n'
+                'layout("layered", dir="lr")\n'
+                '\n'
+                'client = node("Client", sublabel="Web / CLI")\n'
+                'api = box("API Gateway", sublabel="REST + gRPC")\n'
+                'worker = box("Job Worker", sublabel="async")\n'
+                'db = box("Primary DB", sublabel="pg17")\n'
+                '\n'
+                'arrow(client -> api, role="flow", label="request")\n'
+                'arrow(client -> api, role="flow", label="telemetry")\n'
+                'arrow(api -> worker, role="flow", label="enqueue")\n'
+                'arrow(api -> db, role="flow", label="read")\n'
+                'arrow(worker -> db, role="flow", label="write")'
             ),
-            "killer_lints": ["Impossible layout rules", "Overlapping boxes & cramped gaps", "Unconnected items", "Line crossings", "Blocked exits & walkways", "Open CAD outlines"],
-            "handoffs": "Planned to import 2D projections from 3D sculta and export SVG, DXF, PDF, and PNG plus metadata for Sculta-Doc.",
+            "killer_lints": ["QuickXplain conflict attribution", "Overlapping boxes & near gaps", "Unconnected ports", "Line crossings", "WCAG contrast & parity", "Blocked exits & open DXF (Phase 2.3)"],
+            "handoffs": "Live Sculta-2D -> Sculta-Doc .sculta-meta.json handoff verified (0 errors, 0 warnings); exports SVG, PNG, and sidecars today. 3D sculta import_proj() and R2010 ASCII DXF export are planned for Phase 2.3.",
             "amputations": ["No artistic or character illustration", "No .dwg, .ai, or .fig round-tripping", "No interactive drawing window"],
             "gate_threshold": "Under 5% layout defects across 25 test drawings, 3× fewer retries than raw SVG, and under 50 ms per edit.",
-            "repo_url": f"{ORG_URL}/sculta-variants",
+            "repo_url": f"{ORG_URL}/sculta-2d",
             "doc_url": f"{doc_base}/02-sculta-2d-brief.md",
+            "extra_links": [
+                {
+                    "label": "Phase 2.1 Spec",
+                    "url": f"{doc_base}/13-sculta-2d-phase21-spec.md",
+                },
+                {
+                    "label": "Phase 2.2 Spec",
+                    "url": f"{doc_base}/14-sculta-2d-phase22-spec.md",
+                },
+            ],
         },
         {
             "id": "sculta-eda",
