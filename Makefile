@@ -7,11 +7,18 @@ fmt:
 
 clippy:
 	cd sculta-core && cargo clippy --locked --workspace --all-targets -- -D warnings
+	cd sculta-core && cargo clippy --locked --workspace --target wasm32-unknown-unknown --no-default-features -- -D warnings
 	cd sculta-doc && cargo clippy --locked --all-targets -- -D warnings
+	cd sculta-2d && cargo clippy --locked --workspace --all-targets -- -D warnings
+	cd sculta-2d && cargo clippy --locked -p sculta-2d --no-default-features --features cli --all-targets -- -D warnings
+	cd sculta-2d && cargo clippy --locked --workspace --target wasm32-unknown-unknown --no-default-features -- -D warnings
 
 test:
 	cd sculta-core && cargo test --locked --workspace
+	cd sculta-core && cargo test --locked --workspace --no-default-features
 	cd sculta-doc && cargo test --locked
+	cd sculta-2d && cargo test --locked --workspace
+	cd sculta-2d && cargo test --locked --workspace --no-default-features
 	cd sculta-bench && python3 -m unittest discover -s tests -v
 
 check-map:
