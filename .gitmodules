@@ -10,3 +10,6 @@
 [submodule "site"]
 	path = site
 	url = git@github.com:sculta-variants/sculta-variants.github.io.git
+[submodule "sculta-2d"]
+	path = sculta-2d
+	url = git@github.com:sculta-variants/sculta-2d.git
