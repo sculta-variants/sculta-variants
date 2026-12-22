@@ -1,8 +1,8 @@
 ---
 version: 1
 slug: "index-html"
-primary_target: "index.html"
-related_targets: ["styles.css","app.js"]
+primary_target: "site/index.html"
+related_targets: ["site/styles.css", "site/app.js"]
 ---
 
 # Surface Brief: `site/index.html`
