@@ -561,6 +561,31 @@ class TestSyncSiteDataGate2(unittest.TestCase):
         self.assertEqual(benchmarks["gate2_systems"]["systems_gate_status"], "FAIL")
         _assert_not_pass_everywhere(self, benchmarks)
 
+    def test_missing_or_null_oracle_pass_rate_is_incomplete(self) -> None:
+        for mode in ("delete", "null"):
+            with self.subTest(mode=mode):
+                report = self._fresh_report()
+                if mode == "delete":
+                    del report["summary"]["sculta_2d"]["oracle_pass_rate_pct"]
+                else:
+                    report["summary"]["sculta_2d"]["oracle_pass_rate_pct"] = None
+                with _patch_gate2_report(report):
+                    benchmarks = ssd._build_benchmarks()
+                self.assertEqual(benchmarks["gate2_systems"]["systems_gate_status"], "INCOMPLETE")
+                _assert_not_pass_everywhere(self, benchmarks)
+
+    def test_specimens_inventory_and_local_proofs_exist(self) -> None:
+        specimens = ssd._build_specimens()
+        self.assertEqual(len(specimens), 8)
+        ids = [s["id"] for s in specimens]
+        self.assertEqual(len(set(ids)), 8)
+        site_dir = ssd.ROOT / "site"
+        for spec in specimens:
+            src = spec["src"]
+            self.assertTrue(src.startswith("./assets/proofs/") and src.endswith(".png"), src)
+            if site_dir.is_dir():
+                self.assertTrue((site_dir / src[2:]).is_file(), f"Missing proof asset: {src}")
+
     def test_partial_report_is_incomplete(self) -> None:
         report = self._fresh_report()
         report["summary"]["tasks_total"] = 10

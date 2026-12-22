@@ -225,10 +225,11 @@ def _evaluate_gate2_systems_status(report: dict[str, Any], g2s: dict[str, Any]) 
         return "FAIL"
 
     rate_pct = s2d.get("oracle_pass_rate_pct")
-    if rate_pct is not None:
-        expected_rate = (oracle_passed / 25.0) * 100.0
-        if not _is_finite_number(rate_pct) or abs(float(rate_pct) - expected_rate) > 0.1:
-            return "FAIL"
+    if rate_pct is None:
+        return "INCOMPLETE"
+    expected_rate = (oracle_passed / 25.0) * 100.0
+    if not _is_finite_number(rate_pct) or abs(float(rate_pct) - expected_rate) > 0.1:
+        return "FAIL"
 
     if set(by_pack.keys()) != set(_GATE2_CANONICAL_PACK_COUNTS.keys()):
         return "FAIL"
@@ -661,14 +662,58 @@ def _build_specimens() -> list[dict[str, Any]]:
         },
         {
             "id": "sculta-2d-layered-dag",
-            "tag": "SPECIMEN 04 · SCULTA-2D · PHASE 2.2",
+            "tag": "SPECIMEN 04 · SCULTA-2D · FIGURE PACK",
             "title": "Layered Bus-Bundled DAG",
-            "badge": "Phase 2.2 · 0 errors",
-            "badge_tone": "active",
+            "badge": "figure pack · 0 errors",
+            "badge_tone": "done",
             "src": "./assets/proofs/sculta-2d-layered-dag.png",
             "alt": "Clean-light left-to-right layered diagram produced by Sculta-2D linking Client (Web / CLI) via two parallel routed arrows (request, telemetry) to API Gateway (REST + gRPC), which routes to Job Worker (async) and Primary DB (pg17).",
             "caption": "Rendered directly by sculta-2d from the built-in layered-auto-arranged-dag recipe (zero manual coordinates). Demonstrates Sugiyama layered seeding, Hanan A* routing with parallel bus bundling, and rstar non-overlapping edge labels.",
-            "provenance": "Shipped recipe layered-auto-arranged-dag compiled by sculta-2d @ 368b850 (Phase 2.2 figure pack, clean-light theme). Exported with 0 lint errors and 0 warnings; independent Gate 2 external oracle benchmarks are planned for Phase 2.4.",
+            "provenance": "Shipped recipe layered-auto-arranged-dag compiled cleanly with 0 lint errors and 0 warnings (clean-light theme, figure pack). Gate 2 independent usvg/resvg SVG oracle passes 6/6 figure tasks with 0% structural defects.",
+        },
+        {
+            "id": "sculta-2d-arch-vpc",
+            "tag": "SPECIMEN 05 · SCULTA-2D · ARCH PACK",
+            "title": "Multi-Region HA VPC",
+            "badge": "arch · Gate 2 verified",
+            "badge_tone": "done",
+            "src": "./assets/proofs/sculta-2d-arch-vpc.png",
+            "alt": "Clean-light multi-region architecture diagram showing External Client connecting over TLS 1.3 to Geo Failover DNS in Edge DNS (trust: dmz), routing active traffic to Primary Region VPC (trust: private: API Gateway, Order Service, Primary Postgres pg17) and failover traffic to Standby Region VPC (trust: private-dr: Standby API, Replica Postgres pg17) with WAL sync replication.",
+            "caption": "Compiled from Gate 2 fixture arch_01_multiregion_vpc.pipe with trust-zone boundaries, HA replica badges, cylinder storage nodes, mTLS links, and non-overlapping orthogonal routing.",
+            "provenance": "Gate 2 arch_01_multiregion_vpc.pipe rendered with sculta-2d --strict (0 errors, 0 warnings, clean-light theme). Passed independent usvg/resvg 0.51.0 SVG oracle (6/6 arch tasks; identical verdict after stripping data-* attributes).",
+        },
+        {
+            "id": "sculta-2d-plan-apartment",
+            "tag": "SPECIMEN 06 · SCULTA-2D · PLAN PACK",
+            "title": "Two-Bedroom Floor Plan",
+            "badge": "plan · BFS egress PASS",
+            "badge_tone": "done",
+            "src": "./assets/proofs/sculta-2d-plan-apartment.png",
+            "alt": "Blueprint-themed floor plan showing Primary Bedroom (3.80 m wide with Queen Bed and window), central Entry Hallway with exterior swinging door, Living Room (4.40 m wide with Sofa and window), Bathroom, and Second Bedroom, all with crisp hinged door swing arcs.",
+            "caption": "Compiled from Gate 2 fixture plan_01_two_bed_apartment.pipe in meters on the blueprint theme. Checks wall clearances, hinged door swings, and fail-closed swept-segment BFS egress to the exterior.",
+            "provenance": "Gate 2 plan_01_two_bed_apartment.pipe rendered with sculta-2d --strict (0 errors, 0 warnings, blueprint theme). Passed independent usvg/resvg 0.51.0 plan egress BFS oracle (5/5 plan tasks).",
+        },
+        {
+            "id": "sculta-2d-cad-bracket-3d",
+            "tag": "SPECIMEN 07 · SCULTA-2D · CAD2D + 3D BRIDGE",
+            "title": "Bracket 3D Projection & Gasket",
+            "badge": "cad2d · DXF AC1024",
+            "badge_tone": "done",
+            "src": "./assets/proofs/sculta-2d-cad-bracket-3d.png",
+            "alt": "Blueprint CAD sheet titled Exploded Bracket Assembly 6061-T6 showing an imported orthographic 3D bracket projection with 50.0 bore spacing above a filleted, ANSI31-hatched gasket plate with two R5.0 holes, centerlines, and 100.0 overall width dimension.",
+            "caption": "Compiled from Gate 2 fixture cad_03_exploded_3d_proj.pipe in millimeters. Combines a sandboxed import_proj() projection from 3D sculta with a hatched gasket profile, hole centerlines, radial callout, and exact R2010 AC1024 DXF export.",
+            "provenance": "Gate 2 cad_03_exploded_3d_proj.pipe rendered with sculta-2d --strict (0 errors, 0 warnings, blueprint theme). Passed both independent usvg/resvg 0.51.0 SVG oracle and ezdxf 1.4.4 R2010 DXF round-trip audit (4/4 cad2d tasks).",
+        },
+        {
+            "id": "sculta-2d-wire-console",
+            "tag": "SPECIMEN 08 · SCULTA-2D · WIRE PACK",
+            "title": "Dark Incident Console Flow",
+            "badge": "wire · dark theme",
+            "badge_tone": "done",
+            "src": "./assets/proofs/sculta-2d-wire-console.png",
+            "alt": "Dark-themed desktop UI wireframe linking Incident Console (Telemetry Nav, Active Incident P1, PromQL Query input, Run Query and Acknowledge buttons) via an orthogonal inspect arrow to Alert Detail (Error Budget Impact, Escalate On-Call button).",
+            "caption": "Compiled from Gate 2 fixture wire_04_observability_dashboard.pipe on the clean-dark theme. Validates screen-frame clipping, interactive tap/button target floors, focus order, and WCAG AA contrast.",
+            "provenance": "Gate 2 wire_04_observability_dashboard.pipe rendered with sculta-2d --strict (0 errors, 0 warnings, clean-dark theme). Passed independent usvg/resvg 0.51.0 SVG oracle (4/4 wire tasks).",
         },
     ]
 
@@ -1586,7 +1631,7 @@ def _build_protocol() -> dict[str, Any]:
             {"name": "eval", "role": "Build the file against your current draft, run automatic checks, and optionally render a preview grid."},
             {"name": "inspect", "role": "Read page sizes, errors, named targets, or starter guides without changing your draft."},
             {"name": "tx", "role": "Save checkpoints, undo bad edits, restore a prior snapshot, or lock a finished version."},
-            {"name": "export", "role": "Write the verified final file (.pdf, .svg, .png) alongside a matching .sculta-meta.json record."},
+            {"name": "export", "role": "Write the verified final file (.pdf, .svg, .png, .dxf) alongside a matching .sculta-meta.json record."},
         ],
         "exit_codes": [
             {"code": "0", "meaning": "Success (warnings allowed)", "effect": "Saved"},
