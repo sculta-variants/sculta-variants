@@ -1,0 +1,49 @@
+# SPECIMEN 04 · Sculta-2D figure pack · clean-light
+# Compiler -> constraint solver -> copy-on-write proof pipeline.
+# 12 nodes + 1 callout, 15 directed edges (3 parallel bus-bundled pairs) in four stage zones.
+# Branches: solver fans out to router/MUS; MUS and lint gate reconverge at rollback.
+pack("figure")
+units("px")
+theme("clean-light")
+
+fe = zone("Stage A · Front End", sublabel="parse + check") {
+    src = node("Pipe Source", sublabel=".pipe UTF-8")
+    parser = box("CFG Parser", sublabel="LL(1) AST") | east_of(src, gap=84) | align_y(src)
+    sema = box("Static Semantics", sublabel="scope + units") | east_of(parser, gap=84) | align_y(parser)
+}
+
+sv = zone("Stage B · Solve + Route", sublabel="total_bounded, fuel-capped") | east_of(fe, gap=120) | align_top(fe) {
+    solver = box("Constraint Solver", sublabel="Cassowary simplex")
+    router = box("Hanan A* Router", sublabel="bus bundling") | east_of(solver, gap=96) | align_y(solver)
+    labels = box("Label Placer", sublabel="rstar R-tree") | south_of(router, gap=56) | align_x(router)
+    mus = box("QuickXplain MUS", sublabel="conflict lines") | south_of(solver, gap=56) | align_x(solver)
+}
+
+cm = zone("Stage C · Commit", sublabel="exit 0 / 3") | south_of(sv, gap=72) | align_right(sv) {
+    lint = box("Lint Gate", sublabel="Layer 1 + Layer 2") | align_x(labels)
+    rollback = box("Rollback", sublabel="zero files written") | align_x(mus) | align_y(lint)
+    cow = box("CoW Commit", sublabel="atomic rename") | south_of(lint, gap=56) | align_x(lint)
+}
+
+note = callout("strict=true · any Layer 1 lint exits 3 and rolls back atomically") | south_of(fe, gap=96) | align_left(fe)
+
+pb = zone("Stage D · Proof Bundle", sublabel="oracle-ready outputs") | align_bottom(cm) | align_left(fe) {
+    art = node("SVG / DXF / PNG", sublabel="R2010 AC1024")
+    meta = node("Sidecar Meta", sublabel=".sculta-meta.json") | east_of(art, gap=200) | align_y(art)
+}
+
+arrow(src.east -> parser.west, role="flow", label="tokens")
+arrow(parser.east -> sema.west, role="flow", label="AST")
+arrow(sema.east -> solver.west, role="flow", label="constraints")
+arrow(sema.east -> solver.west, role="flow", label="unit facts")
+arrow(solver.east -> router.west, role="flow", label="coordinates")
+arrow(solver.south -> mus.north, role="causal", label="infeasible")
+arrow(router.south -> labels.north, role="flow", label="obstacles")
+arrow(lint.west -> rollback.east, role="causal", label="exit 3")
+arrow(labels.south -> lint.east, role="flow", label="polylines + boxes")
+arrow(mus.south -> rollback.west, role="causal", label="diagnostic")
+arrow(lint.west -> rollback.east, role="causal", label="violation")
+arrow(lint.south -> cow.north, role="flow", label="clean")
+arrow(cow.west -> meta.east, role="flow", label="provenance")
+arrow(cow.west -> meta.east, role="flow", label="sha256")
+arrow(art.east -> meta.west, role="flow", label="bytes")

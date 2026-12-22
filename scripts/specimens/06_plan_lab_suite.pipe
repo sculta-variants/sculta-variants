@@ -1,0 +1,53 @@
+# SPECIMEN 06 · Sculta-2D plan pack · blueprint · meters
+# Research Lab & Fabrication Suite: Safety Corridor (dual egress exits) + 7 rooms,
+# 10 fixtures, 9 hinged doors (2 exterior egress), 5 windows, 4 horizontal dimension strings.
+pack("plan")
+units("m")
+theme("blueprint")
+
+cor = corridor("Safety Corridor", w=2.0, h=9.6, min_width=1.5)
+
+wet = room("Wet Chemistry Lab", w=5.2, h=3.6, min_area=17.0, target_area=18.7) | east_of(cor, flush=true) | align_top(cor) {
+    hood = fixture("Fume Hood", x=3.4, y=0.3, w=1.6, h=0.9)
+    sink = fixture("Wet Bench", x=1.6, y=2.3, w=3.2, h=0.9)
+}
+met = room("Metrology Cleanroom", w=5.2, h=3.0, min_area=14.0, target_area=15.6) | south_of(wet, flush=true) | align_left(wet) {
+    cmm = fixture("CMM Table", x=2.6, y=0.9, w=2.0, h=1.2)
+}
+cnc = room("CNC Fab Bay", w=5.2, h=3.0, min_area=14.0, target_area=15.6) | south_of(met, flush=true) | align_left(met) {
+    mill = fixture("5-Axis Mill", x=2.2, y=0.4, w=1.6, h=1.2)
+    lathe = fixture("Lathe", x=4.0, y=1.4, w=1.0, h=1.4)
+}
+
+elec = room("Electronics Bench", w=4.2, h=3.6, min_area=13.0, target_area=15.1) | west_of(cor, flush=true) | align_top(cor) {
+    esd = fixture("ESD Bench", x=0.3, y=0.3, w=2.4, h=0.8)
+    scope = fixture("Test Rack", x=0.3, y=2.2, w=1.4, h=1.0)
+}
+review = room("Review Room", w=4.2, h=3.0, min_area=11.0, target_area=12.6) | south_of(elec, flush=true) | align_left(elec) {
+    table = fixture("Review Table", x=0.6, y=0.9, w=2.2, h=1.2)
+}
+srv = room("Server Closet", w=4.2, h=1.5, min_area=5.5, target_area=6.3) | south_of(review, flush=true) | align_left(review) {
+    rack = fixture("Racks", x=0.3, y=0.3, w=1.8, h=0.8)
+}
+chem = room("Chemical Storage", w=4.2, h=1.5, min_area=5.5, target_area=6.3) | south_of(srv, flush=true) | align_left(srv) {
+    cab = fixture("Flam Cabinet", x=0.3, y=0.3, w=1.8, h=0.8)
+}
+
+door(on=cor, side="north", at=0.5, width=1.00, swing="out", egress=true)
+door(on=cor, side="south", at=0.5, width=1.00, swing="out", egress=true)
+door(between=[cor, wet], side="east", at=1.4, width=1.00, swing="in", egress=false)
+door(between=[cor, met], side="east", at=1.0, width=0.95, swing="in", egress=false)
+door(between=[cor, cnc], side="east", at=1.0, width=1.00, swing="in", egress=false)
+door(between=[cor, elec], side="west", at=1.4, width=0.95, swing="in", egress=false)
+door(between=[cor, review], side="west", at=1.0, width=0.95, swing="in", egress=false)
+door(between=[cor, srv], side="west", at=0.3, width=0.90, swing="in", egress=false)
+door(between=[cor, chem], side="west", at=0.3, width=0.90, swing="in", egress=false)
+window(on=wet, side="north", at=1.2, width=2.0)
+window(on=wet, side="east", at=0.9, width=1.8)
+window(on=cnc, side="south", at=1.4, width=2.0)
+window(on=elec, side="north", at=1.0, width=1.8)
+window(on=review, side="west", at=0.6, width=1.8)
+dim(wet.north_wall, label="5.20 m", offset=-0.4)
+dim(elec.north_wall, label="4.20 m", offset=-0.4)
+dim(chem.south_wall, label="4.20 m", offset=0.5)
+dim(cnc.south_wall, label="5.20 m", offset=0.5)

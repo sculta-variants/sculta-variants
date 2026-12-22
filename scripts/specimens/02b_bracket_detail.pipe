@@ -1,0 +1,11 @@
+# SPECIMEN 02 asset · Sculta-2D cad2d · clean-light · mm
+# Bracket elevation imported from 3D sculta, embedded on page 2 of 02_rfc_brief.typ.
+# Render with --root scripts/specimens.
+pack("cad2d")
+units("mm")
+theme("clean-light")
+canvas(w=130, h=96, scale="1:1")
+
+proj = import_proj("assets/part_bracket_ortho.svg", role="elevation", x=10, y=26)
+dim_linear(from=proj.bore_a, to=proj.bore_b, offset=-32, label="50.0")
+dim_linear(from=[10, 26], to=[110, 26], offset=-18, label="100.0")

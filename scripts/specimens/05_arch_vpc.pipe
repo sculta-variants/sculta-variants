@@ -1,0 +1,47 @@
+# SPECIMEN 05 · Sculta-2D arch pack · clean-dark
+# Active-active platform: 13 nodes (1 actor + 12 services/stores/queues) in 4 trust zones,
+# 14 encrypted flows (TLS 1.3, mTLS, CDC, WAL, OTLP, failover).
+pack("arch")
+units("px")
+theme("clean-dark")
+
+users = actor("Global Users", external=true)
+
+edge = zone("Public Edge", trust="public") | east_of(users, gap=72) | align_top(users) {
+    cdn = service("CDN + WAF", replicas=3, ha=true, spof=false)
+    glb = service("Global LB", replicas=2, ha=true, spof=false) | south_of(cdn, gap=64) | align_x(cdn)
+}
+
+primary = zone("Primary Region VPC", trust="private", pad=44) | east_of(edge, gap=96) | align_top(edge) {
+    gw = service("API Gateway", replicas=3, ha=true, spof=false)
+    orders = service("Order Service", replicas=3, ha=true, spof=false) | east_of(gw, gap=88) | align_y(gw)
+    worker = service("Fulfillment", replicas=4, ha=true, spof=false) | east_of(orders, gap=88) | align_y(orders)
+    cache = store("Session Cache", engine="redis 7.2", encrypted=true, replicas=3, ha=true) | south_of(gw, gap=120) | align_x(gw)
+    bus = queue("Order Events", replicas=3, ha=true, protocol="kafka") | south_of(orders, gap=120) | align_x(orders)
+    pg_pri = store("Primary Postgres", engine="pg17", encrypted=true, replicas=2, ha=true) | south_of(worker, gap=120) | align_x(worker)
+}
+
+obs = zone("Observability", trust="ops") | east_of(primary, gap=104) {
+    otel = service("OTel Collector", replicas=2, ha=true, spof=false) | align_y(worker)
+    tsdb = store("Metrics TSDB", engine="mimir", encrypted=true, replicas=3, ha=true) | east_of(otel, gap=128) | align_y(otel)
+}
+
+dr = zone("DR Standby VPC", trust="private-dr", pad=28) | align_left(obs) {
+    pg_rep = store("Replica Postgres", engine="pg17", encrypted=true, replicas=2, ha=true) | align_y(pg_pri)
+    dr_api = service("Standby API", replicas=2, ha=true, spof=false) | east_of(pg_rep, gap=72) | align_y(pg_rep)
+}
+
+flow(users.east -> cdn.west, protocol="https", encrypted=true, label="TLS 1.3")
+flow(cdn.south -> glb.north, protocol="https", encrypted=true, label="re-encrypt")
+flow(glb.east -> gw.west, protocol="https", encrypted=true, label="active")
+flow(gw.east -> orders.west, protocol="grpc", encrypted=true, label="mTLS")
+flow(gw.south -> cache.north, protocol="resp", encrypted=true, label="session")
+flow(orders.east -> worker.west, protocol="grpc", encrypted=true, label="mTLS")
+flow(orders.south -> bus.north, protocol="kafka", encrypted=true, label="publish")
+flow(worker.south -> pg_pri.north, protocol="sql", encrypted=true, label="write")
+flow(pg_pri.west -> bus.east, protocol="cdc", encrypted=true, label="CDC")
+flow(worker.east -> otel.west, protocol="otlp", encrypted=true, label="OTLP")
+flow(otel.east -> tsdb.west, protocol="prom", encrypted=true, label="remote write")
+flow(pg_pri.east -> pg_rep.west, protocol="wal", encrypted=true, label="WAL stream")
+flow(dr_api.west -> pg_rep.east, protocol="sql", encrypted=true, label="read")
+flow(glb.south -> dr_api.south, protocol="https", encrypted=true, label="failover")

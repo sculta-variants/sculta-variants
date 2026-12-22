@@ -1,0 +1,39 @@
+# SPECIMEN 08 · Sculta-2D wire pack · clean-dark · px
+# Incident Command Desktop -> CoW Rollback modal -> On-Call Pager mobile.
+# Vertical nav is a roving-tabindex group (one tab stop at focus_order=1).
+pack("wire")
+units("px")
+theme("clean-dark")
+
+desk = screen("Incident Command Desktop", device="desktop", w=760, h=420) {
+    side = group("Console Nav") {
+        n1 = btn("Incidents", variant="primary", w=150, h=44, focus_order=1)
+        n2 = btn("Deploys", variant="secondary", w=150, h=44) | south_of(n1, gap=10) | align_left(n1)
+        n3 = btn("SLOs", variant="secondary", w=150, h=44) | south_of(n2, gap=10) | align_left(n2)
+        n4 = btn("Runbooks", variant="secondary", w=150, h=44) | south_of(n3, gap=10) | align_left(n3)
+        n5 = btn("On-Call", variant="secondary", w=150, h=44) | south_of(n4, gap=10) | align_left(n4)
+    }
+    hdr = header("SEV-1 · checkout-api 5xx", level=1) | east_of(side, gap=28) | align_top(side)
+    query = form_field("Log Query", placeholder="service:checkout status:5xx", required=true, w=480, h=48, focus_order=2) | south_of(hdr, gap=24) | align_left(hdr)
+    window = form_field("Time Window", placeholder="last 30m", required=false, w=228, h=48, focus_order=3) | south_of(query, gap=16) | align_left(query)
+    owner = form_field("Commander", placeholder="@sre-oncall", required=true, w=228, h=48, focus_order=4) | east_of(window, gap=24) | align_y(window)
+    run = btn("Run Query", variant="secondary", w=228, h=48, focus_order=5) | south_of(window, gap=28) | align_left(window)
+    rollback = btn("Roll Back Deploy", variant="primary", w=228, h=48, focus_order=6) | east_of(run, gap=24) | align_y(run)
+}
+
+confirm = modal("CoW Rollback", dismissible=true, w=420, h=340) | east_of(desk, gap=180) | align_y(rollback) {
+    m_hdr = header("Confirm Atomic Rollback", level=2)
+    reason = form_field("Reason", placeholder="5xx after v2.14.0", required=true, w=340, h=48, focus_order=7) | south_of(m_hdr, gap=24) | align_left(m_hdr)
+    ack = btn("Confirm Rollback", variant="primary", w=340, h=48, focus_order=8) | south_of(reason, gap=24) | align_left(reason)
+    cancel = btn("Cancel", variant="secondary", w=340, h=48, focus_order=9) | south_of(ack, gap=16) | align_left(ack)
+}
+
+pager = screen("On-Call Pager", device="mobile", w=320, h=420) | east_of(confirm, gap=180) | align_y(ack) {
+    p_hdr = header("Rollback Complete", level=2)
+    p_ack = btn("Acknowledge Page", variant="primary", w=256, h=52, focus_order=10) | south_of(p_hdr, gap=28) | align_left(p_hdr)
+    p_esc = btn("Escalate", variant="secondary", w=256, h=52, focus_order=11) | south_of(p_ack, gap=16) | align_left(p_ack)
+    p_note = form_field("Handoff Note", placeholder="v2.13.4 restored", required=false, w=256, h=48, focus_order=12) | south_of(p_esc, gap=24) | align_left(p_esc)
+}
+
+flow_link(rollback.east -> confirm.west, label="open modal")
+flow_link(ack.east -> pager.west, label="commit + page")

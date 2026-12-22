@@ -1,0 +1,25 @@
+# SPECIMEN 02 asset · Sculta-2D figure pack · clean-light
+# Option A handoff flow embedded on page 1 of 02_rfc_brief.typ (sized for Letter legibility).
+pack("figure")
+units("px")
+theme("clean-light")
+
+prod = zone("Producer · sculta-2d", pad=32) {
+    src = node("Pipe Source", sublabel=".pipe")
+    cli = box("Strict Export", sublabel="exit 0 / 3") | south_of(src, gap=80) | align_x(src)
+}
+art = zone("Handoff · artifact pair", pad=32) | east_of(prod, gap=80) | align_top(prod) {
+    svg = node("SVG", sublabel="vector art")
+    meta = node("Sidecar", sublabel="sha256 · bbox") | south_of(svg, gap=80) | align_x(svg)
+}
+cons = zone("Consumer · sculta-doc", pad=32) | east_of(art, gap=80) | align_top(art) {
+    pdf = node("Letter PDF", sublabel="2 pages") | align_y(svg)
+    ref = box("figure-ref", sublabel="verify sidecar") | align_y(meta) | align_x(pdf)
+}
+
+arrow(src.south -> cli.north, role="flow", label="eval")
+arrow(cli.east -> svg.west, role="flow", label="write")
+arrow(cli.east -> meta.west, role="flow", label="attest")
+arrow(svg.east -> pdf.west, role="flow", label="embed")
+arrow(meta.east -> ref.west, role="flow", label="verify")
+arrow(ref.north -> pdf.south, role="causal", label="gate")
