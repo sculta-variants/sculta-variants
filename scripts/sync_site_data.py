@@ -8,7 +8,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import re
 import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -16,6 +19,425 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 ORG_URL = "https://github.com/sculta-variants"
 SITE_URL = "https://sculta-variants.github.io/"
+
+GATE2_LIVE_PANEL_DEFERRAL: dict[str, str] = {
+    "status": "PENDING — Quota-Gated",
+    "decision_id": "D-012",
+    "snapshot_utc": "2026-12-22T04:46:41Z",
+    "reason": "antigravity Gemini pool YELLOW (34% weekly left, -10.9% pace); 3P pool RED [EXHAUSTED]",
+    "runbook_url": f"{ORG_URL}/sculta-bench/blob/main/GATE2_CERTIFICATION.md",
+}
+
+GATE2_CANONICAL_TASK_PACKS: dict[str, str] = {
+    "fig_01_memory_hierarchy": "figure",
+    "fig_02_fsm_protocol": "figure",
+    "fig_03_optical_ray_path": "figure",
+    "fig_04_neural_transformer_block": "figure",
+    "fig_05_free_body_diagram": "figure",
+    "fig_06_signal_dsp_chain": "figure",
+    "arch_01_multiregion_vpc": "arch",
+    "arch_02_event_ingestion_pipeline": "arch",
+    "arch_03_zero_trust_auth": "arch",
+    "arch_04_microservice_mesh": "arch",
+    "arch_05_cicd_supply_chain": "arch",
+    "arch_06_multi_tenant_saas": "arch",
+    "plan_01_two_bed_apartment": "plan",
+    "plan_02_maker_workshop_egress": "plan",
+    "plan_03_server_room_aisles": "plan",
+    "plan_04_conference_booth": "plan",
+    "plan_05_wet_lab_suite": "plan",
+    "cad_01_mounting_bracket": "cad2d",
+    "cad_02_enclosure_panel_cutouts": "cad2d",
+    "cad_03_exploded_3d_proj": "cad2d",
+    "cad_04_flange_bolt_circle": "cad2d",
+    "wire_01_saas_onboarding_modal": "wire",
+    "wire_02_settings_split_pane": "wire",
+    "wire_03_mobile_checkout": "wire",
+    "wire_04_observability_dashboard": "wire",
+}
+_GATE2_CANONICAL_PACK_COUNTS: dict[str, int] = {
+    pack: sum(1 for p in GATE2_CANONICAL_TASK_PACKS.values() if p == pack)
+    for pack in ("figure", "arch", "plan", "cad2d", "wire")
+}
+
+_ENVIRONMENT_DROP_KEYS = frozenset({"sculta_bin", "fixtures_root"})
+_ABS_PATH_RE = re.compile(r'(?:(?<=^)|(?<=[\s"\'=(]))(/[A-Za-z0-9._-]+(?:/[^\s"\'`),;]*)*)')
+_REPO_SUBPATH_RE = re.compile(r"/(sculta-(?:bench|2d|doc|core)|docs|site)/(.+)$")
+
+
+def _reject_json_constant(value: str) -> Any:
+    raise ValueError(f"Non-finite JSON constant not allowed: {value}")
+
+
+def _is_finite_number(val: Any) -> bool:
+    return isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(val)
+
+
+def _is_nonneg_int(val: Any) -> bool:
+    return isinstance(val, int) and not isinstance(val, bool) and val >= 0
+
+
+def _sanitize_public_string(value: str) -> str:
+    if value.startswith(("https://", "http://")):
+        return value
+    root_str = str(ROOT)
+    if root_str in value:
+        value = value.replace(root_str + "/", "").replace(root_str, "")
+
+    def _replace_abs(match: re.Match[str]) -> str:
+        raw_path = match.group(1)
+        sub = _REPO_SUBPATH_RE.search(raw_path)
+        if sub:
+            return f"{sub.group(1)}/{sub.group(2)}"
+        return ""
+
+    cleaned = _ABS_PATH_RE.sub(_replace_abs, value)
+    return re.sub(r"\s{2,}", " ", cleaned).strip()
+
+
+def _sanitize_public_data(obj: Any) -> Any:
+    if isinstance(obj, str):
+        return _sanitize_public_string(obj)
+    if isinstance(obj, list):
+        return [_sanitize_public_data(item) for item in obj]
+    if isinstance(obj, dict):
+        cleaned: dict[str, Any] = {}
+        for k, v in obj.items():
+            if isinstance(v, str):
+                sanitized = _sanitize_public_string(v)
+                if v and not sanitized:
+                    continue
+                cleaned[k] = sanitized
+            else:
+                cleaned[k] = _sanitize_public_data(v)
+        return cleaned
+    return obj
+
+
+def _evaluate_gate2_systems_status(report: dict[str, Any], g2s: dict[str, Any]) -> str:
+    if report.get("suite") != "gate2_2d_25":
+        return "INCOMPLETE"
+    s2d = g2s.get("sculta_2d")
+    if not isinstance(s2d, dict):
+        return "INCOMPLETE"
+
+    by_pack = g2s.get("by_pack")
+    if not isinstance(by_pack, dict) or not by_pack:
+        return "INCOMPLETE"
+
+    tasks_total = g2s.get("tasks_total")
+    tasks_applicable = s2d.get("tasks_applicable")
+    oracle_passed = s2d.get("oracle_passed")
+    dxf_passed = s2d.get("dxf_passed")
+    dxf_total = s2d.get("dxf_total")
+    sidecar_passed = s2d.get("sidecar_passed")
+    internal_passed = s2d.get("internal_passed")
+    warm_failed_runs = s2d.get("warm_failed_runs")
+    cold_failed_runs = s2d.get("cold_failed_runs")
+    warm_p50_ms = s2d.get("warm_p50_ms")
+
+    req_ints = (
+        tasks_total,
+        tasks_applicable,
+        oracle_passed,
+        dxf_passed,
+        dxf_total,
+        sidecar_passed,
+        internal_passed,
+        warm_failed_runs,
+        cold_failed_runs,
+    )
+    if not all(_is_nonneg_int(v) for v in req_ints):
+        return "INCOMPLETE"
+
+    tasks = report.get("tasks")
+    if not isinstance(tasks, list) or len(tasks) < 25:
+        return "INCOMPLETE"
+    if tasks_total < 25 or tasks_applicable < 25:
+        return "INCOMPLETE"
+    if len(tasks) != 25 or tasks_total != 25 or tasks_applicable != 25:
+        return "FAIL"
+
+    seen_task_packs: dict[str, str] = {}
+    task_oracle_ok = 0
+    task_sidecar_ok = 0
+    task_internal_ok = 0
+    task_dxf_total = 0
+    task_dxf_ok = 0
+    task_counts_by_pack: dict[str, int] = {}
+    task_ok_by_pack: dict[str, int] = {}
+    task_sidecar_ok_by_pack: dict[str, int] = {}
+    task_dxf_total_by_pack: dict[str, int] = {}
+    task_dxf_ok_by_pack: dict[str, int] = {}
+    for task in tasks:
+        if not isinstance(task, dict):
+            return "INCOMPLETE"
+        tid = task.get("id")
+        pack = task.get("pack")
+        sc = task.get("sculta_2d")
+        if (
+            not isinstance(tid, str)
+            or not tid.strip()
+            or not isinstance(pack, str)
+            or not pack.strip()
+            or not isinstance(sc, dict)
+        ):
+            return "INCOMPLETE"
+        if tid != tid.strip() or tid in seen_task_packs:
+            return "FAIL"
+        if GATE2_CANONICAL_TASK_PACKS.get(tid) != pack:
+            return "FAIL"
+        oracle_ok = sc.get("oracle_ok")
+        sidecar_ok = sc.get("sidecar_ok")
+        internal_ok = sc.get("internal_ok")
+        dxf_applicable = sc.get("dxf_applicable")
+        if not (
+            isinstance(oracle_ok, bool)
+            and isinstance(sidecar_ok, bool)
+            and isinstance(internal_ok, bool)
+            and isinstance(dxf_applicable, bool)
+        ):
+            return "INCOMPLETE"
+        if dxf_applicable != (pack == "cad2d"):
+            return "FAIL"
+        if dxf_applicable:
+            dxf_oracle_ok = sc.get("dxf_oracle_ok")
+            if not isinstance(dxf_oracle_ok, bool):
+                return "INCOMPLETE"
+            task_dxf_total += 1
+            task_dxf_total_by_pack[pack] = task_dxf_total_by_pack.get(pack, 0) + 1
+            if dxf_oracle_ok:
+                task_dxf_ok += 1
+                task_dxf_ok_by_pack[pack] = task_dxf_ok_by_pack.get(pack, 0) + 1
+
+        seen_task_packs[tid] = pack
+        task_counts_by_pack[pack] = task_counts_by_pack.get(pack, 0) + 1
+        if oracle_ok:
+            task_oracle_ok += 1
+            task_ok_by_pack[pack] = task_ok_by_pack.get(pack, 0) + 1
+        if sidecar_ok:
+            task_sidecar_ok += 1
+            task_sidecar_ok_by_pack[pack] = task_sidecar_ok_by_pack.get(pack, 0) + 1
+        if internal_ok:
+            task_internal_ok += 1
+
+    if seen_task_packs != GATE2_CANONICAL_TASK_PACKS:
+        return "FAIL"
+
+    rate_pct = s2d.get("oracle_pass_rate_pct")
+    if rate_pct is not None:
+        expected_rate = (oracle_passed / 25.0) * 100.0
+        if not _is_finite_number(rate_pct) or abs(float(rate_pct) - expected_rate) > 0.1:
+            return "FAIL"
+
+    if set(by_pack.keys()) != set(_GATE2_CANONICAL_PACK_COUNTS.keys()):
+        return "FAIL"
+
+    pack_tasks_sum = 0
+    pack_ok_sum = 0
+    pack_sidecar_sum = 0
+    pack_dxf_ok_sum = 0
+    pack_dxf_total_sum = 0
+    for pack_name, pack_info in by_pack.items():
+        if not isinstance(pack_name, str) or not isinstance(pack_info, dict):
+            return "FAIL"
+        p_tasks = pack_info.get("tasks")
+        p_ok = pack_info.get("sculta_2d_oracle_ok")
+        p_sidecar = pack_info.get("sculta_2d_sidecar_ok")
+        p_dxf_ok = pack_info.get("sculta_2d_dxf_ok")
+        p_dxf_total = pack_info.get("sculta_2d_dxf_total")
+        if not all(
+            _is_nonneg_int(v) for v in (p_tasks, p_ok, p_sidecar, p_dxf_ok, p_dxf_total)
+        ):
+            return "INCOMPLETE"
+        if p_tasks != _GATE2_CANONICAL_PACK_COUNTS[pack_name]:
+            return "FAIL"
+        if p_tasks != task_counts_by_pack.get(pack_name, 0):
+            return "FAIL"
+        if p_ok != task_ok_by_pack.get(pack_name, 0):
+            return "FAIL"
+        if p_sidecar != task_sidecar_ok_by_pack.get(pack_name, 0):
+            return "FAIL"
+        if p_dxf_total != task_dxf_total_by_pack.get(pack_name, 0):
+            return "FAIL"
+        if p_dxf_ok != task_dxf_ok_by_pack.get(pack_name, 0):
+            return "FAIL"
+        pack_tasks_sum += p_tasks
+        pack_ok_sum += p_ok
+        pack_sidecar_sum += p_sidecar
+        pack_dxf_ok_sum += p_dxf_ok
+        pack_dxf_total_sum += p_dxf_total
+
+    if (
+        pack_tasks_sum != tasks_total
+        or pack_tasks_sum != 25
+        or pack_ok_sum != oracle_passed
+        or pack_sidecar_sum != sidecar_passed
+        or pack_dxf_total_sum != dxf_total
+        or pack_dxf_ok_sum != dxf_passed
+    ):
+        return "FAIL"
+    if (
+        task_oracle_ok != oracle_passed
+        or task_sidecar_ok != sidecar_passed
+        or task_internal_ok != internal_passed
+        or task_dxf_total != dxf_total
+        or task_dxf_ok != dxf_passed
+    ):
+        return "FAIL"
+
+    if (
+        tasks_total == 25
+        and tasks_applicable == 25
+        and oracle_passed == 25
+        and dxf_total == 4
+        and dxf_passed == dxf_total
+        and sidecar_passed == 25
+        and internal_passed == 25
+        and warm_failed_runs == 0
+        and cold_failed_runs == 0
+        and _is_finite_number(warm_p50_ms)
+        and 0.0 < float(warm_p50_ms) < 50.0
+    ):
+        return "PASS"
+    return "FAIL"
+
+
+def _build_gate2_systems(gate2_report: dict[str, Any] | None, path_label: str) -> dict[str, Any] | None:
+    if gate2_report is None:
+        return None
+    if not isinstance(gate2_report, dict):
+        print(f"warning: malformed {path_label}: top-level value is not an object", file=sys.stderr)
+        return None
+
+    suite = gate2_report.get("suite")
+    version = gate2_report.get("version")
+    tool_versions = gate2_report.get("tool_versions")
+    environment = gate2_report.get("environment")
+    g2s = gate2_report.get("summary")
+    g2_tasks = gate2_report.get("tasks")
+
+    if suite is not None and not isinstance(suite, str):
+        print(f"warning: malformed {path_label}: 'suite' must be a string", file=sys.stderr)
+        return None
+    if version is not None and not isinstance(version, str):
+        print(f"warning: malformed {path_label}: 'version' must be a string", file=sys.stderr)
+        return None
+    if tool_versions is not None and not isinstance(tool_versions, dict):
+        print(f"warning: malformed {path_label}: 'tool_versions' must be an object", file=sys.stderr)
+        return None
+    if environment is not None and not isinstance(environment, dict):
+        print(f"warning: malformed {path_label}: 'environment' must be an object", file=sys.stderr)
+        return None
+    if not isinstance(g2s, dict):
+        print(f"warning: malformed {path_label}: 'summary' must be an object", file=sys.stderr)
+        return None
+    if not isinstance(g2s.get("sculta_2d"), dict):
+        print(f"warning: malformed {path_label}: 'summary.sculta_2d' must be an object", file=sys.stderr)
+        return None
+    summary_tv = g2s.get("tool_versions")
+    if summary_tv is not None and not isinstance(summary_tv, dict):
+        print(f"warning: malformed {path_label}: 'summary.tool_versions' must be an object", file=sys.stderr)
+        return None
+    if not isinstance(g2_tasks, list):
+        print(f"warning: malformed {path_label}: 'tasks' must be a list", file=sys.stderr)
+        return None
+
+    by_pack = g2s.get("by_pack")
+    if by_pack is not None and not isinstance(by_pack, dict):
+        print(f"warning: malformed {path_label}: 'summary.by_pack' must be an object", file=sys.stderr)
+        return None
+
+    for idx, task in enumerate(g2_tasks):
+        if not isinstance(task, dict):
+            print(f"warning: malformed {path_label}: tasks[{idx}] must be an object", file=sys.stderr)
+            return None
+        sc = task.get("sculta_2d")
+        if sc is not None:
+            if not isinstance(sc, dict):
+                print(f"warning: malformed {path_label}: tasks[{idx}].sculta_2d must be an object", file=sys.stderr)
+                return None
+            for sample_key in ("warm_samples_ms", "cold_samples_ms"):
+                samples = sc.get(sample_key)
+                if samples is not None and (
+                    not isinstance(samples, list) or not all(_is_finite_number(x) for x in samples)
+                ):
+                    print(
+                        f"warning: malformed {path_label}: tasks[{idx}].sculta_2d.{sample_key} must be finite numbers",
+                        file=sys.stderr,
+                    )
+                    return None
+            src_tok = sc.get("source_tokens")
+            if src_tok is not None and not _is_finite_number(src_tok):
+                print(
+                    f"warning: malformed {path_label}: tasks[{idx}].sculta_2d.source_tokens must be a finite number",
+                    file=sys.stderr,
+                )
+                return None
+
+    def _nr_p50(vals: list[float]) -> float | None:
+        if not vals:
+            return None
+        sv = sorted(vals)
+        return round(sv[round(0.5 * (len(sv) - 1))], 2)
+
+    per_pack = []
+    for pack_name, pack_info in (by_pack or {}).items():
+        if not isinstance(pack_name, str) or not isinstance(pack_info, dict):
+            print(f"warning: malformed {path_label}: summary.by_pack entries must be objects", file=sys.stderr)
+            return None
+        pts = [t for t in g2_tasks if t.get("pack") == pack_name]
+        sc_warm = [
+            float(x)
+            for t in pts
+            for x in ((t.get("sculta_2d") or {}).get("warm_samples_ms") or [])
+        ]
+        sc_cold = [
+            float(x)
+            for t in pts
+            for x in ((t.get("sculta_2d") or {}).get("cold_samples_ms") or [])
+        ]
+        sc_toks = [
+            float(t["sculta_2d"]["source_tokens"])
+            for t in pts
+            if isinstance(t.get("sculta_2d"), dict) and t["sculta_2d"].get("source_tokens") is not None
+        ]
+        per_pack.append(
+            {
+                "pack": pack_name,
+                "tasks": pack_info.get("tasks", len(pts)),
+                "sculta_2d_oracle_ok": pack_info.get("sculta_2d_oracle_ok"),
+                "sculta_2d_dxf_ok": pack_info.get("sculta_2d_dxf_ok"),
+                "sculta_2d_dxf_total": pack_info.get("sculta_2d_dxf_total"),
+                "sculta_2d_sidecar_ok": pack_info.get("sculta_2d_sidecar_ok"),
+                "sculta_warm_med_ms": _nr_p50(sc_warm),
+                "sculta_cold_med_ms": _nr_p50(sc_cold),
+                "sculta_mean_source_tokens": round(sum(sc_toks) / len(sc_toks), 1) if sc_toks else None,
+                "raw_svg_oracle_ok": pack_info.get("raw_svg_oracle_ok"),
+                "d2_oracle_ok": pack_info.get("d2_oracle_ok"),
+                "d2_applicable": pack_info.get("d2_applicable"),
+                "dot_oracle_ok": pack_info.get("dot_oracle_ok"),
+                "dot_applicable": pack_info.get("dot_applicable"),
+                "python_ezdxf_oracle_ok": pack_info.get("python_ezdxf_oracle_ok"),
+                "python_ezdxf_applicable": pack_info.get("python_ezdxf_applicable"),
+            }
+        )
+
+    systems_gate_status = _evaluate_gate2_systems_status(gate2_report, g2s)
+    safe_env = {k: v for k, v in (environment or {}).items() if k not in _ENVIRONMENT_DROP_KEYS}
+
+    raw_block = {
+        "suite": suite,
+        "version": version,
+        "systems_gate_status": systems_gate_status,
+        "live_agent_panel_status": GATE2_LIVE_PANEL_DEFERRAL["status"],
+        "live_agent_panel_deferral": dict(GATE2_LIVE_PANEL_DEFERRAL),
+        "tool_versions": tool_versions or {},
+        "environment": safe_env,
+        "summary": g2s,
+        "per_pack": per_pack,
+    }
+    return _sanitize_public_data(raw_block)
 
 
 def _git_meta(repo_path: Path) -> dict[str, str]:
@@ -37,9 +459,16 @@ def _read_json(path: Path) -> dict[str, Any] | None:
     if not path.is_file():
         return None
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else None
-    except Exception:
+        data = json.loads(
+            path.read_text(encoding="utf-8"),
+            parse_constant=_reject_json_constant,
+        )
+        if not isinstance(data, dict):
+            print(f"warning: expected JSON object in {path}", file=sys.stderr)
+            return None
+        return data
+    except Exception as exc:
+        print(f"warning: failed to read JSON {path}: {exc}", file=sys.stderr)
         return None
 
 
@@ -48,8 +477,8 @@ def _build_repos() -> list[dict[str, str]]:
         ("sculta-variants", ROOT, "Umbrella repo with design charter, module briefs, and benchmark reports"),
         ("sculta-core", ROOT / "sculta-core", "Shared Rust core (undo history, layout checks, metadata files, server)"),
         ("sculta-doc", ROOT / "sculta-doc", "Document builder for decks, briefs, and posters (CLI and agent server)"),
-        ("sculta-2d", ROOT / "sculta-2d", "2D constraint layout, orthogonal router, and diagram builder (Phases 2.1–2.2; CLI and agent server)"),
-        ("sculta-bench", ROOT / "sculta-bench", "Independent PDF and PowerPoint verification scripts and benchmarks"),
+        ("sculta-2d", ROOT / "sculta-2d", "2D constraint layout, orthogonal router, and diagram builder (5 packs, DXF; CLI and agent server)"),
+        ("sculta-bench", ROOT / "sculta-bench", "Independent PDF, PPTX, SVG, and DXF verification oracles and Gate 1–2 benchmarks"),
         ("sculta-variants.github.io", ROOT / "site", "Public website with benchmarks, examples, and roadmap"),
     ]
     repos = []
@@ -159,6 +588,10 @@ def _build_benchmarks() -> dict[str, Any]:
         "note": "Recorded before Stage 1.5 added labeled SVG diagrams, dark assets, and updated page defaults.",
     }
 
+    gate2_report_path = results_dir / "gate2_2d_25_report.json"
+    gate2_report = _read_json(gate2_report_path)
+    gate2_systems = _build_gate2_systems(gate2_report, gate2_report_path.name)
+
     return {
         "original_sculta_vs_blender": {
             "source_url": "https://github.com/wrong-nebula/sculta",
@@ -173,6 +606,8 @@ def _build_benchmarks() -> dict[str, Any]:
         },
         "gate1_v1_systems_snapshot": gate1_v1_systems_note,
         "gate1_systems": systems_block,
+        "gate2_systems": gate2_systems,
+        "gate2_live_panel_deferral": dict(GATE2_LIVE_PANEL_DEFERRAL),
         "gate1_live_panel_v1_0": panel_v1,
         "gate1_live_panel_v1_5_canary": panel_canary,
         "gate1_live_panel_v1_5_canary_label": canary_label,
@@ -320,6 +755,86 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
             "starter recipes, and labeled light/dark diagrams). Live agent tests are in progress."
         )
 
+    g2 = benchmarks.get("gate2_systems")
+    g2_def = benchmarks.get("gate2_live_panel_deferral") or GATE2_LIVE_PANEL_DEFERRAL
+    g2_def_note = (
+        f"Live Multi-Provider Agent Panel is {g2_def.get('status', 'PENDING — Quota-Gated')} "
+        f"({g2_def.get('decision_id', 'D-012')}, {g2_def.get('snapshot_utc', '2026-12-22T04:46:41Z')})."
+    )
+    g2_status = g2.get("systems_gate_status") if isinstance(g2, dict) else None
+    g2_summary = (g2.get("summary") or {}) if isinstance(g2, dict) else {}
+    g2_s2d = g2_summary.get("sculta_2d") if isinstance(g2_summary.get("sculta_2d"), dict) else {}
+    g2_total = g2_summary.get("tasks_total")
+    g2_oracle = g2_s2d.get("oracle_passed")
+    g2_dxf = g2_s2d.get("dxf_passed")
+    g2_dxf_total = g2_s2d.get("dxf_total")
+    g2_sidecar = g2_s2d.get("sidecar_passed")
+    g2_warm = g2_s2d.get("warm_p50_ms")
+    g2_ratios = g2_summary.get("ratios") if isinstance(g2_summary.get("ratios"), dict) else {}
+    g2_warm_txt = f"{float(g2_warm):.2f} ms" if _is_finite_number(g2_warm) else "unavailable"
+    g2_defect_txt = (
+        f"{((g2_total - g2_oracle) / g2_total) * 100.0:.1f}%"
+        if (_is_nonneg_int(g2_total) and g2_total > 0 and _is_nonneg_int(g2_oracle))
+        else "unavailable"
+    )
+    speedup_vals = [
+        float(g2_ratios[k])
+        for k in (
+            "warm_speedup_vs_raw_svg_png",
+            "warm_speedup_vs_d2_svg_plus_png",
+            "warm_speedup_vs_dot_svg_plus_png",
+            "warm_speedup_vs_python_ezdxf",
+        )
+        if _is_finite_number(g2_ratios.get(k))
+    ]
+    speedup_clause = (
+        f", {min(speedup_vals):.2f}x–{max(speedup_vals):.2f}x matched warm speedups"
+        if speedup_vals
+        else ""
+    )
+    if g2_status == "PASS":
+        s2_status = "Systems PASS · Panel Pending"
+        s2_state = "active"
+        s2_detail = (
+            "Phases 2.1–2.4 built and verified: Sub-Turing Sculta-Pipe v0.2 parser, QuickXplain solver, "
+            "Hanan A* router with bus bundling, Sugiyama seeder, rstar labeler, all 5 domain packs "
+            "(figure, arch, plan, cad2d, wire), R2010 AC1024 DXF export, 515-token MCP server, and "
+            f"live Sculta-Doc handoff. Gate 2 Systems Benchmark PASS ({g2_oracle}/{g2_total} SVG, "
+            f"{g2_dxf}/{g2_dxf_total} DXF, {g2_sidecar}/{g2_total} sidecars, "
+            f"{g2_defect_txt} structural defects, {g2_warm_txt} warm p50{speedup_clause}). "
+            f"{g2_def_note}"
+        )
+    elif g2_status == "FAIL":
+        s2_status = "Systems FAIL · Panel Pending"
+        s2_state = "iterate"
+        s2_detail = (
+            "Phases 2.1–2.4 built: Sub-Turing Sculta-Pipe v0.2 parser, QuickXplain solver, "
+            "Hanan A* router with bus bundling, Sugiyama seeder, rstar labeler, all 5 domain packs, "
+            f"R2010 AC1024 DXF export, and MCP server. Gate 2 Systems Benchmark FAIL ({g2_oracle}/{g2_total} SVG, "
+            f"{g2_dxf}/{g2_dxf_total} DXF, {g2_sidecar}/{g2_total} sidecars, "
+            f"{g2_defect_txt} structural defects, {g2_warm_txt} warm p50). "
+            f"{g2_def_note}"
+        )
+    elif g2_status == "INCOMPLETE":
+        s2_status = "Systems Incomplete · Panel Pending"
+        s2_state = "active"
+        s2_detail = (
+            "Phases 2.1–2.4 built: Sub-Turing Sculta-Pipe v0.2 parser, QuickXplain solver, "
+            "Hanan A* router with bus bundling, Sugiyama seeder, rstar labeler, all 5 domain packs, "
+            f"R2010 AC1024 DXF export, and MCP server. Gate 2 Systems Benchmark INCOMPLETE "
+            f"(tasks_total={g2_total if g2_total is not None else 'missing'}, {g2_warm_txt} warm p50). "
+            f"{g2_def_note}"
+        )
+    else:
+        s2_status = "Built · Report Unavailable"
+        s2_state = "active"
+        s2_detail = (
+            "Phases 2.1–2.4 built: Sub-Turing Sculta-Pipe v0.2 parser, QuickXplain solver, "
+            "Hanan A* router with bus bundling, Sugiyama seeder, rstar labeler, all 5 domain packs, "
+            "R2010 AC1024 DXF export, and MCP server. Gate 2 Systems Benchmark report is unavailable "
+            f"or failed validation. {g2_def_note}"
+        )
+
     return [
         {
             "id": "stage-0",
@@ -388,17 +903,11 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
             "id": "stage-2",
             "label": "Stage 2",
             "title": "Sculta-2D & Five Diagram Packs",
-            "modules": ["sculta-2d"],
-            "status": "Built · Phase 2.2",
-            "state": "active",
+            "modules": ["sculta-2d", "sculta-bench"],
+            "status": s2_status,
+            "state": s2_state,
             "maturity": "built",
-            "detail": (
-                "Phases 2.1–2.2 built and CI-tested (sculta-scene2d, sculta-route, sculta-2d): Sub-Turing "
-                "Sculta-Pipe parser, QuickXplain conflict solver, Hanan A* obstacle-avoiding router with "
-                "parallel bus bundling, Sugiyama layered seeder, rstar edge-label solver, figure pack, "
-                "516-token MCP server, and live Sculta-Doc handoff. Remaining 4 packs (arch, plan, cad2d, "
-                "wire), DXF export, and independent Gate 2 benchmarks are next."
-            ),
+            "detail": s2_detail,
         },
         {
             "id": "stage-3",
@@ -426,8 +935,87 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def _build_variants() -> list[dict[str, Any]]:
+def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
     doc_base = f"{ORG_URL}/sculta-variants/blob/main/docs"
+    g2 = benchmarks.get("gate2_systems")
+    g2_def = benchmarks.get("gate2_live_panel_deferral") or GATE2_LIVE_PANEL_DEFERRAL
+    g2_def_tag = (
+        f"{g2_def.get('status', 'PENDING — Quota-Gated')} "
+        f"({g2_def.get('decision_id', 'D-012')}, {g2_def.get('snapshot_utc', '2026-12-22T04:46:41Z')})"
+    )
+    g2_status = g2.get("systems_gate_status") if isinstance(g2, dict) else None
+    g2_summary = (g2.get("summary") or {}) if isinstance(g2, dict) else {}
+    g2_s2d = g2_summary.get("sculta_2d") if isinstance(g2_summary.get("sculta_2d"), dict) else {}
+    g2_total = g2_summary.get("tasks_total")
+    g2_oracle = g2_s2d.get("oracle_passed")
+    g2_dxf = g2_s2d.get("dxf_passed")
+    g2_dxf_total = g2_s2d.get("dxf_total")
+    g2_sidecar = g2_s2d.get("sidecar_passed")
+    g2_warm = g2_s2d.get("warm_p50_ms")
+    g2_warm_txt = f"{float(g2_warm):.2f} ms" if _is_finite_number(g2_warm) else "unavailable"
+    g2_defect_txt = (
+        f"{((g2_total - g2_oracle) / g2_total) * 100.0:.1f}%"
+        if (_is_nonneg_int(g2_total) and g2_total > 0 and _is_nonneg_int(g2_oracle))
+        else "unavailable"
+    )
+    if g2_status == "PASS":
+        s2d_status = "Built · Systems PASS"
+        s2d_state = "active"
+        s2d_note = (
+            "Phases 2.1–2.4 systems gate PASS across all 5 packs (figure, arch, plan, cad2d, wire): "
+            f"{g2_oracle}/{g2_total} independent usvg/resvg SVG oracle, {g2_dxf}/{g2_dxf_total} ezdxf DXF oracle, "
+            f"{g2_sidecar}/{g2_total} sidecars, {g2_defect_txt} structural defects, and {g2_warm_txt} warm p50. "
+            f"Live multi-provider Gate 2 agent panel is {g2_def_tag}."
+        )
+        s2d_summary_gate = (
+            f"Gate 2 systems {g2_oracle}/{g2_total} SVG & {g2_dxf}/{g2_dxf_total} DXF at {g2_warm_txt} warm p50"
+        )
+        s2d_threshold = (
+            f"Systems gate PASS ({g2_defect_txt} defects across {g2_total} tasks, {g2_warm_txt} warm p50). "
+            f"Live agent panel (≥3× fewer retries vs raw SVG, beats d2 blind rubric) {g2_def_tag}."
+        )
+    elif g2_status == "FAIL":
+        s2d_status = "Built · Systems FAIL"
+        s2d_state = "iterate"
+        s2d_note = (
+            "Phases 2.1–2.4 systems gate FAIL: "
+            f"{g2_oracle}/{g2_total} independent usvg/resvg SVG oracle, {g2_dxf}/{g2_dxf_total} ezdxf DXF oracle, "
+            f"{g2_sidecar}/{g2_total} sidecars, {g2_defect_txt} structural defects, and {g2_warm_txt} warm p50. "
+            f"Live multi-provider Gate 2 agent panel is {g2_def_tag}."
+        )
+        s2d_summary_gate = (
+            f"Gate 2 systems FAIL ({g2_oracle}/{g2_total} SVG & {g2_dxf}/{g2_dxf_total} DXF at {g2_warm_txt} warm p50)"
+        )
+        s2d_threshold = (
+            f"Systems gate FAIL ({g2_defect_txt} defects across {g2_total} tasks, {g2_warm_txt} warm p50). "
+            f"Live agent panel (≥3× fewer retries vs raw SVG, beats d2 blind rubric) {g2_def_tag}."
+        )
+    elif g2_status == "INCOMPLETE":
+        s2d_status = "Built · Systems Incomplete"
+        s2d_state = "active"
+        s2d_note = (
+            f"Phases 2.1–2.4 systems gate INCOMPLETE (tasks_total={g2_total if g2_total is not None else 'missing'}, "
+            f"{g2_warm_txt} warm p50). Live multi-provider Gate 2 agent panel is {g2_def_tag}."
+        )
+        s2d_summary_gate = (
+            f"Gate 2 systems INCOMPLETE (tasks_total={g2_total if g2_total is not None else 'missing'})"
+        )
+        s2d_threshold = (
+            f"Systems gate INCOMPLETE (tasks_total={g2_total if g2_total is not None else 'missing'}). "
+            f"Live agent panel (≥3× fewer retries vs raw SVG, beats d2 blind rubric) {g2_def_tag}."
+        )
+    else:
+        s2d_status = "Built · Report Unavailable"
+        s2d_state = "active"
+        s2d_note = (
+            "Phases 2.1–2.4 built across all 5 packs (figure, arch, plan, cad2d, wire); "
+            f"Gate 2 systems report is unavailable or failed validation. Live multi-provider Gate 2 agent panel is {g2_def_tag}."
+        )
+        s2d_summary_gate = "Gate 2 systems report unavailable"
+        s2d_threshold = (
+            "Systems gate report unavailable or invalid. "
+            f"Live agent panel (≥3× fewer retries vs raw SVG, beats d2 blind rubric) {g2_def_tag}."
+        )
     return [
         {
             "id": "sculta-core",
@@ -538,38 +1126,33 @@ def _build_variants() -> list[dict[str, Any]]:
         {
             "id": "sculta-2d",
             "name": "Sculta-2D",
-            "stage": "Stage 2 (Phases 2.1–2.2)",
-            "status": "Built · Phase 2.2",
-            "state": "active",
+            "stage": "Stage 2 (Phases 2.1–2.4)",
+            "status": s2d_status,
+            "state": s2d_state,
             "maturity": "built",
-            "in_progress_note": (
-                "Phases 2.1–2.2 are built and CI-tested today (figure pack, Hanan A* router, parallel bus bundling, "
-                "Sugiyama layered seeder, rstar labeler; 205 tests). The remaining four domain packs (arch, plan, "
-                "cad2d, wire) and DXF export follow in Phase 2.3, and independent Gate 2 external oracle benchmarks are planned for Phase 2.4."
-            ),
+            "in_progress_note": s2d_note,
             "role": "Clean technical diagrams, system maps, floor plans, 2D CAD, and wireframes",
             "replaces": "Guessing raw SVG coordinates, cramped Mermaid graphs, and fragile drawing scripts",
             "tier": "Tier 3 · Short directional layout language",
-            "language_stack": "Pure-Rust 3-crate WASM-clean workspace (sculta-scene2d, sculta-route, sculta-2d): cosmic-text glyph sizing, kasuari QuickXplain solver, Hanan A* router, rstar labeler (figure pack shipped; 4 packs in Phase 2.3)",
+            "language_stack": "Pure-Rust 3-crate WASM-clean workspace (sculta-scene2d, sculta-route, sculta-2d): cosmic-text glyph sizing, kasuari QuickXplain solver, Hanan A* router, rstar labeler, 5 domain packs, R2010 AC1024 DXF writer",
             "summary": (
                 "Lets an agent describe relationships (or opt into layout(\"layered\", dir=\"lr\") auto-arrangement) "
                 "instead of guessing x/y numbers, then computes sized boxes, obstacle-avoiding bus-bundled arrows, "
-                "and non-overlapping labels (205/205 default, 189/189 no-default, 15/15 release tests; 516 MCP tokens; "
-                "195 EBNF / 240 JSON grammar tokens; WASM_TREE_CLEAN)."
+                "and non-overlapping labels (339/339 default, 316/316 no-default, 9/9 release tests; 515 MCP tokens; "
+                f"182 raw / 227 JSON grammar tokens; {s2d_summary_gate}; WASM_TREE_CLEAN)."
             ),
             "how_it_works": (
                 "Models struggle with exact 2D coordinates because they cannot see text widths while writing code. "
                 "The tool measures every label first with cosmic-text, seeds optional hierarchical ranks via Sugiyama, "
                 "solves relative placement constraints with deterministic dyadic strengths and QuickXplain conflict reporting, "
                 "routes orthogonal connectors around obstacles with parallel bus bundling (Hanan A*), places labels "
-                "through an rstar multi-slot solver, and verifies collisions and contrast before export. "
-                "Phase 2.2 ships the figure pack today; arch, plan, cad2d, and wire follow in Phase 2.3."
+                "through an rstar multi-slot solver, and verifies collisions and contrast before export across all 5 packs."
             ),
             "use_cases": [
-                "Technical diagrams (built — figure pack): state machines, layered DAGs, grouped signal paths, and callouts with clean labels.",
-                "System maps (Phase 2.3 — arch): cloud networks, trust zones, and queues checked for unencrypted crossings or single points of failure.",
-                "Floor plans (Phase 2.3 — plan): rooms, workshops, and server racks checked for door swings, walkway widths, and BFS egress.",
-                "2D CAD & wireframes (Phase 2.3 — cad2d/wire): flat machined brackets (R2010 ASCII DXF) and simple UI wireframes with large tap targets.",
+                "Technical diagrams (figure pack): state machines, layered DAGs, grouped signal paths, and callouts with clean labels.",
+                "System maps (arch pack): cloud networks, trust zones, and queues checked for unencrypted crossings or single points of failure.",
+                "Floor plans (plan pack): rooms, workshops, and server racks checked for door swings, walkway widths, and BFS egress.",
+                "2D CAD & wireframes (cad2d/wire packs): flat machined brackets (R2010 ASCII DXF + import_proj() 3D bridge) and UI wireframes with large tap targets.",
             ],
             "example_snippet": (
                 'pack("figure")\n'
@@ -588,20 +1171,24 @@ def _build_variants() -> list[dict[str, Any]]:
                 'arrow(api -> db, role="flow", label="read")\n'
                 'arrow(worker -> db, role="flow", label="write")'
             ),
-            "killer_lints": ["QuickXplain conflict attribution", "Overlapping boxes & near gaps", "Unconnected ports", "Line crossings", "WCAG contrast & parity", "Blocked exits & open DXF (Phase 2.3)"],
-            "handoffs": "Live Sculta-2D -> Sculta-Doc .sculta-meta.json handoff verified (0 errors, 0 warnings); exports SVG, PNG, and sidecars today. 3D sculta import_proj() and R2010 ASCII DXF export are planned for Phase 2.3.",
+            "killer_lints": ["QuickXplain conflict attribution", "Overlapping boxes & near gaps", "Unconnected ports", "Line crossings", "WCAG contrast & parity", "Blocked exits & open DXF"],
+            "handoffs": "Live Sculta-2D -> Sculta-Doc .sculta-meta.json handoff verified (6 assets + 2 negative controls in check-handoff CI); exports SVG, PNG, R2010 ASCII DXF, and sidecars, plus sandboxed import_proj() 3D bridge.",
             "amputations": ["No artistic or character illustration", "No .dwg, .ai, or .fig round-tripping", "No interactive drawing window"],
-            "gate_threshold": "Under 5% layout defects across 25 test drawings, 3× fewer retries than raw SVG, and under 50 ms per edit.",
+            "gate_threshold": s2d_threshold,
             "repo_url": f"{ORG_URL}/sculta-2d",
             "doc_url": f"{doc_base}/02-sculta-2d-brief.md",
             "extra_links": [
                 {
-                    "label": "Phase 2.1 Spec",
-                    "url": f"{doc_base}/13-sculta-2d-phase21-spec.md",
+                    "label": "Phase 2.3 Spec",
+                    "url": f"{doc_base}/15-sculta-2d-phase23-spec.md",
                 },
                 {
-                    "label": "Phase 2.2 Spec",
-                    "url": f"{doc_base}/14-sculta-2d-phase22-spec.md",
+                    "label": "Phase 2.4 Spec",
+                    "url": f"{doc_base}/16-sculta-2d-phase24-spec.md",
+                },
+                {
+                    "label": "Gate 2 Report",
+                    "url": f"{doc_base}/17-gate2-benchmark-report.md",
                 },
             ],
         },
@@ -1055,11 +1642,11 @@ def main() -> int:
             "note": "Cross-provider audited working draft covering the four-verb transactional DSL paradigm, Sub-Turing expressiveness budgets, four-layer quality separation, and Stage 1 empirical evaluation.",
         },
         "benchmarks": benchmarks,
-        "variants": _build_variants(),
+        "variants": _build_variants(benchmarks),
     }
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    args.out.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     print(f"Wrote {args.out} ({len(payload['variants'])} variants, {len(payload['stages'])} stages, {len(payload['specimens'])} specimens)")
     return 0
 

@@ -1,4 +1,4 @@
-.PHONY: fmt clippy test check check-local check-map check-handoff check-matrix bench-gate1 bench-gate1-panel-init sync-site status
+.PHONY: fmt clippy test check check-local check-map check-handoff check-matrix bench-gate1 bench-gate1-panel-init bench-gate2 bench-gate2-panel-init sync-site status
 
 fmt:
 	cd sculta-core && cargo fmt --all -- --check
@@ -63,6 +63,13 @@ check-matrix:
 
 bench-gate1-panel-init:
 	cd sculta-bench && python3 runners/gate1_agent_panel.py init --subset stratified-8 --out runs/gate1_panel/manifest.json
+
+bench-gate2:
+	cd sculta-2d && cargo build --locked --release -p sculta-2d --features cli
+	cd sculta-bench && python3 runners/gate2_bench.py --sculta-bin ../sculta-2d/target/release/sculta-2d --out results/gate2_2d_25_report.json
+
+bench-gate2-panel-init:
+	cd sculta-bench && python3 runners/gate2_agent_panel.py init --subset stratified-10 --out runs/gate2_panel/manifest.json
 
 sync-site:
 	python3 scripts/sync_site_data.py --out site/data/status.json

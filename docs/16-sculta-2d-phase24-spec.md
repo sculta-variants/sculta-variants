@@ -4,7 +4,7 @@
 - **Umbrella Spec Refs:** [`docs/00-suite-charter.md`](./00-suite-charter.md), [`docs/02-sculta-2d-brief.md`](./02-sculta-2d-brief.md), [`docs/04-benchmark-methodology.md`](./04-benchmark-methodology.md), [`docs/13-sculta-2d-phase21-spec.md`](./13-sculta-2d-phase21-spec.md), [`docs/14-sculta-2d-phase22-spec.md`](./14-sculta-2d-phase22-spec.md), [`docs/15-sculta-2d-phase23-spec.md`](./15-sculta-2d-phase23-spec.md)
 - **Integrity Mode:** `benchmark` (strict **No Self-Grading**: external oracles never call `sculta-2d` and never rely on `data-sculta-*` shortcuts to bypass geometry/pixel/DXF checks)
 - **Repository Targets:** `sculta-variants/sculta-bench` (`AGPL-3.0-only`) and umbrella (`flake.nix`, `docs/`, `scripts/`, `Makefile`, `.github/workflows/ci.yml`, `AGENTS.md`, `README.md`, `scripts/sync_site_data.py`). Zero edits to `sculta-core/` (`@ 5d025df`) or `sculta-doc/` (`@ 1fd1b32`). `sculta-2d/` (`@ 75609d9`) stays **read-only** unless M3's live 25-task benchmark exposes a genuine defect or `>= 50 ms` warm latency regression.
-- **Authorized External Dependencies (`nixpkgs-unstable`):** `resvg 0.47.0` (includes `usvg 0.47.0`), `ezdxf 1.4.3`, `d2 0.7.1`, `graphviz 12.2.1` (plus existing Python 3.13 stdlib and `poppler-utils`).
+- **Authorized External Dependencies (pinned `flake.lock`, nixpkgs `1e69be93f90631933f1b6cb823bc985c152d2575`):** `resvg 0.51.0` (includes `usvg 0.51.0`; distinct from `sculta-2d`'s locked `0.47` crate dependency), `ezdxf 1.4.4`, `d2 v0.9.0`, `graphviz 15.1.1` (plus existing Python 3.13 stdlib and `poppler-utils`).
 
 ---
 
@@ -41,12 +41,12 @@ Build and verify the **independent Gate 2 certification harness** for `Sculta-2D
 
 ### M2 — Independent External SVG & DXF Oracles (`sculta-bench/oracles/`)
 - **`oracles/svg_oracle.py` + `tests/test_svg_oracle.py`:**
-  - Uses `usvg 0.47.0` for path/transform simplification and `resvg 0.47.0` for `--query-all` exact bounding boxes and PNG rasterization (reusing `decode_png_rgb`, `relative_luminance`, `contrast_ratio` from `oracles/pdf_oracle.py`). Auto-loads sibling bundled OFL fonts alongside system fonts when present (never `--skip-system-fonts`).
+  - Uses `usvg 0.51.0` for path/transform simplification and `resvg 0.51.0` for `--query-all` exact bounding boxes and PNG rasterization (reusing `decode_png_rgb`, `relative_luminance`, `contrast_ratio` from `oracles/pdf_oracle.py`). Auto-loads sibling bundled OFL fonts alongside system fonts when present (never `--skip-system-fonts`).
   - Standardized CLI exit codes: `0` (clean), `2` (CLI/IO/missing `usvg`/`resvg`), `3` (structural defect).
   - Tool-agnostic universal checks (no `data-sculta-*` shortcuts): `EMPTY_DOCUMENT` / `INVALID_SVG`, `MISSING_TERM`, `CLIPPING`, `TEXT_OVERLAP`, `TEXT_ON_LINE` (with painter's-order opaque backdrop/halo masking awareness), `NODE_OVERLAP` (non-nested peer solid boxes), `FONT_SIZE_FLOOR`, `CONTRAST` (rendered halo vs glyph ink WCAG 2.1 `>= 4.0:1` normal / `>= 3.0:1` large), `UNCONNECTED` (floating connector endpoints `> 12 px` on `figure`/`arch`/`wire`).
   - Pack-specific checks: `arch` (`CROSSING_BUDGET`, `ZONE_ENCLOSURE`), `plan` (`EGRESS_BLOCKED` independent 2D grid BFS over flattened obstacles & doorway gaps + `DOOR_CLEARANCE`), `wire` (`TARGET_SIZE` `>= min_target_px` + zero clipped controls), `cad2d` (dimension/label non-overlap + non-empty profile).
 - **`oracles/dxf_oracle.py` + `tests/test_dxf_oracle.py`:**
-  - Uses stock `ezdxf 1.4.3`; exit codes `0`/`2`/`3`.
+  - Uses stock `ezdxf 1.4.4`; exit codes `0`/`2`/`3`.
   - Checks: `INVALID_DXF` / `EMPTY_DXF`, `DXF_VERSION` (`>= AC1024`), `DXF_AUDIT_ERROR` / `DXF_AUDIT_FIX` (`0/0` initial and after save-and-reopen roundtrip), `INSUNITS_MISMATCH`, `EXTENTS_MISMATCH`, `OPEN_CONTOUR` (`LWPOLYLINE` closed or stitched `LINE`/`ARC` loop within `1e-3` when `require_closed_contour=True`), `DIMENSION_INTEGRITY` (valid `*D*` block, finite positive `get_measurement()`, expected measurement tolerance), `MISSING_TERM`.
 
 ### M3 — 25-Task Gate 2 Suite, Matched Fixtures & Systems Benchmark (`gate2_bench.py`)
@@ -69,7 +69,7 @@ Build and verify the **independent Gate 2 certification harness** for `Sculta-2D
 ### M4 — Live Agent Panel Driver, Quota-Guarded `smoke-5` Canary, Report & CI Integration
 - **`runners/gate2_agent_panel.py` + `GATE2_CERTIFICATION.md` + `tests/test_gate2_panel_driver.py`:** Mirrors `gate1_agent_panel.py` (`init` / `run` / `judge` / `score`, `smoke-5`, `stratified-10`, `full-25`), reusing `panel_providers.py` & `panel_media.py` without breaking any Gate 1 test. Tools: `sculta-2d`, `raw-svg`, `d2` (on `figure`/`arch`/`wire`). Strict `/tmp` sandbox isolation (only `assets/part_bracket_ortho.svg` + sidecar copied for `cad_03`), zero-leakage prompts, uniform `resvg` PNG contact sheets, non-author cross-provider blind vision judging, and Gate 2 Go/Iterate/Kill scorer.
 - **Quota-guarded live `smoke-5` `--tier fast` canary:** Run only if all 3 native providers (`antigravity`, `claudeAgent`, `codex`) remain `GREEN` (`sculta-2d` Wave A fail-fast first, then `raw-svg`/`d2` Wave B + 1-judge fast blind review).
-- **Report & Umbrella Integration:** Publish [`docs/17-gate2-benchmark-report.md`](./17-gate2-benchmark-report.md), add `bench-gate2` / `bench-gate2-panel-init` to `Makefile`, install `ezdxf==1.4.3`, `graphviz`, and cached `resvg`/`usvg 0.47.0` in `.github/workflows/ci.yml` (`bench-oracles` job), sync `scripts/sync_site_data.py` (if warranted without overstating unrun full-25 panels), update `AGENTS.md` / `README.md`, and pass `make check && make check-local`.
+- **Report & Umbrella Integration:** Publish [`docs/17-gate2-benchmark-report.md`](./17-gate2-benchmark-report.md), add `bench-gate2` / `bench-gate2-panel-init` to `Makefile`, install `ezdxf==1.4.4`, `graphviz`, and cached `resvg`/`usvg 0.51.0` in `.github/workflows/ci.yml` (`bench-oracles` job — matching the pinned `flake.lock` devShells; `gate2_bench.py` records exact measured tool versions into `results/gate2_2d_25_report.json`), sync `scripts/sync_site_data.py` (if warranted without overstating unrun full-25 panels), update `AGENTS.md` / `README.md`, and pass `make check && make check-local`.
 
 ---
 

@@ -176,6 +176,17 @@ class TestLanguageMapCanonical(unittest.TestCase):
         finally:
             tmp_path.unlink(missing_ok=True)
 
+    def test_sculta_2d_and_irs_are_built(self) -> None:
+        lw = _lowering_by_id(self.data, "sculta_2d")
+        self.assertEqual(lw["status"], "built")
+        self.assertEqual(lw["to"], ["svg", "dxf", "png"])
+        for lang_id in ("sculta_pipe_2d", "sculta_scene2d", "sculta_route_graph"):
+            self.assertEqual(
+                _lang_by_id(self.data, lang_id)["status"],
+                "built",
+                msg=f"Expected {lang_id} status == 'built'",
+            )
+
     def test_cli_audit_power_non_object_root_returns_structured_json(self) -> None:
         script_path = SCRIPTS_DIR / "query_language_map.py"
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
@@ -200,6 +211,133 @@ class TestLanguageMapCanonical(unittest.TestCase):
             )
         finally:
             tmp_path.unlink(missing_ok=True)
+
+    def test_cli_audit_power_malformed_json_exit_1(self) -> None:
+        script_path = SCRIPTS_DIR / "query_language_map.py"
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
+            tf.write("{bad")
+            tmp_path = Path(tf.name)
+        try:
+            proc_json = subprocess.run(
+                [sys.executable, str(script_path), "--map", str(tmp_path), "audit-power", "--json"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc_json.returncode, 1, msg=f"stderr: {proc_json.stderr}")
+            payload = json.loads(proc_json.stdout)
+            self.assertFalse(payload["ok"])
+            self.assertEqual(payload["violation_count"], 1)
+            self.assertEqual(len(payload["violations"]), 1)
+            self.assertIn("Schema: invalid JSON", payload["violations"][0])
+
+            proc_text = subprocess.run(
+                [sys.executable, str(script_path), "--map", str(tmp_path), "audit-power"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc_text.returncode, 1)
+            self.assertNotIn("Traceback", proc_text.stderr)
+            self.assertIn("Schema: invalid JSON", proc_text.stderr)
+        finally:
+            tmp_path.unlink(missing_ok=True)
+
+    def test_cli_audit_power_missing_file_exit_2(self) -> None:
+        script_path = SCRIPTS_DIR / "query_language_map.py"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            missing_path = Path(tmpdir) / "missing.json"
+            proc_json = subprocess.run(
+                [sys.executable, str(script_path), "--map", str(missing_path), "audit-power", "--json"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc_json.returncode, 2, msg=f"stderr: {proc_json.stderr}")
+            self.assertEqual(proc_json.stderr, "")
+            payload = json.loads(proc_json.stdout)
+            self.assertFalse(payload["ok"])
+            self.assertEqual(payload["violation_count"], 1)
+            self.assertEqual(len(payload["violations"]), 1)
+            self.assertIn("IO:", payload["violations"][0])
+
+            proc_text = subprocess.run(
+                [sys.executable, str(script_path), "--map", str(missing_path), "audit-power"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc_text.returncode, 2)
+            self.assertNotIn("Traceback", proc_text.stderr)
+            self.assertIn("IO:", proc_text.stderr)
+
+    def test_cli_all_commands_load_error_and_utf8_matrix(self) -> None:
+        script_path = SCRIPTS_DIR / "query_language_map.py"
+        commands: tuple[tuple[str, list[str]], ...] = (
+            ("audit-power", ["audit-power"]),
+            ("summary", ["summary"]),
+            ("narrow-waists", ["narrow-waists"]),
+            ("path", ["path", "--from", "sculta_pipe_2d"]),
+            ("check-proposal", ["check-proposal", "--from", "sculta_pipe_2d", "--to", "svg"]),
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_root = Path(tmpdir)
+            missing_path = tmp_root / "missing.json"
+            malformed_path = tmp_root / "malformed.json"
+            malformed_path.write_text("{bad", encoding="utf-8")
+            bad_utf8_path = tmp_root / "bad_utf8.json"
+            bad_utf8_path.write_bytes(b"\xff")
+            non_obj_path = tmp_root / "non_obj.json"
+            non_obj_path.write_text("[]", encoding="utf-8")
+            unicode_map = copy.deepcopy(self.data)
+            unicode_map["languages"][0]["name"] = "Typst — résumé ✓"
+            valid_utf8_path = tmp_root / "valid_utf8.json"
+            valid_utf8_path.write_text(
+                json.dumps(unicode_map, ensure_ascii=False), encoding="utf-8"
+            )
+
+            cases: tuple[tuple[str, Path, int, str | None], ...] = (
+                ("valid_utf8", valid_utf8_path, 0, None),
+                ("missing", missing_path, 2, "IO:"),
+                ("directory", tmp_root, 2, "IO:"),
+                ("malformed", malformed_path, 1, "Schema: invalid JSON"),
+                ("bad_utf8", bad_utf8_path, 1, "Schema: invalid UTF-8"),
+                ("non_object", non_obj_path, 1, "Schema:"),
+            )
+
+            for cmd_name, cmd_args in commands:
+                for case_name, map_path, expected_rc, needle in cases:
+                    with self.subTest(cmd=cmd_name, case=case_name, mode="json"):
+                        proc = subprocess.run(
+                            [sys.executable, str(script_path), "--map", str(map_path), *cmd_args, "--json"],
+                            capture_output=True,
+                            text=True,
+                            check=False,
+                        )
+                        self.assertEqual(proc.returncode, expected_rc, msg=f"stderr: {proc.stderr}")
+                        self.assertEqual(proc.stderr, "")
+                        parsed = json.loads(proc.stdout)
+                        if needle is not None:
+                            self.assertIs(parsed["ok"], False)
+                            self.assertEqual(parsed["violation_count"], 1)
+                            self.assertEqual(len(parsed["violations"]), 1)
+                            self.assertIn(needle, parsed["violations"][0])
+                    with self.subTest(cmd=cmd_name, case=case_name, mode="text"):
+                        proc = subprocess.run(
+                            [sys.executable, str(script_path), "--map", str(map_path), *cmd_args],
+                            capture_output=True,
+                            text=True,
+                            check=False,
+                        )
+                        self.assertEqual(proc.returncode, expected_rc, msg=f"stderr: {proc.stderr}")
+                        self.assertNotIn("Traceback", proc.stderr)
+                        if needle is not None:
+                            stream = (
+                                proc.stdout
+                                if cmd_name == "audit-power" and case_name == "non_object"
+                                else proc.stderr
+                            )
+                            self.assertIn(needle, stream)
 
 
 class TestAuditPowerMutations(unittest.TestCase):
@@ -324,6 +462,23 @@ class TestAuditPowerMutations(unittest.TestCase):
                     msg=f"Expected Type0Containment violation for {name}, got: {violations}",
                 )
 
+    def test_rejects_negated_containment_controls(self) -> None:
+        cases = (
+            ("no_sandbox_no_fuel_post_processing", ["no_sandbox", "no_fuel_limit", "post_processing_scene"]),
+            ("unsandboxed_unbounded_concrete_ir", ["unsandboxed", "unbounded", "concrete_ir"]),
+            ("sandbox_disabled", ["sandbox_disabled", "fuel_cap", "post_eval_frame_ir"]),
+            ("post_processing_scene", ["root_jail_world", "fuel_cap", "post_processing_scene"]),
+        )
+        for name, containment in cases:
+            with self.subTest(case=name):
+                data = copy.deepcopy(self.base)
+                _lang_by_id(data, "typst_sculta_doc")["containment"] = containment
+                violations = qlm.audit_map(data)
+                self.assertTrue(
+                    any("Type0Containment" in v for v in violations),
+                    msg=f"Expected Type0Containment violation for {name}, got: {violations}",
+                )
+
     def test_handles_unhashable_field_values_without_type_error(self) -> None:
         data_role = copy.deepcopy(self.base)
         data_role["languages"][0]["role"] = []
@@ -359,11 +514,23 @@ class TestAuditPowerMutations(unittest.TestCase):
         def _bad_role(d: dict) -> None:
             d["languages"][0]["role"] = "bogus_role"
 
+        def _bad_exposure(d: dict) -> None:
+            d["languages"][0]["pretraining_exposure"] = "bogus_exposure"
+
         def _bad_syntax(d: dict) -> None:
             d["languages"][0]["syntax_class"] = "bogus_syntax"
 
+        def _bad_semantics(d: dict) -> None:
+            d["languages"][0]["semantics_class"] = "bogus_semantics"
+
+        def _bad_lang_status(d: dict) -> None:
+            d["languages"][0]["status"] = "bogus_status"
+
         def _bad_tier(d: dict) -> None:
             d["lowerings"][0]["tier"] = "tier_99"
+
+        def _bad_lowering_status(d: dict) -> None:
+            d["lowerings"][0]["status"] = "bogus_lowering_status"
 
         def _bad_from(d: dict) -> None:
             _lowering_by_id(d, "sculta_2d")["from"] = "ghost_from"
@@ -394,8 +561,12 @@ class TestAuditPowerMutations(unittest.TestCase):
             ("duplicate_lowering_id", _dup_lowering, "duplicate lowering id"),
             ("duplicate_narrow_waist_id", _dup_waist, "duplicate narrow_waist id"),
             ("invalid_role", _bad_role, "invalid role"),
+            ("invalid_pretraining_exposure", _bad_exposure, "invalid pretraining_exposure"),
             ("invalid_syntax_class", _bad_syntax, "invalid syntax_class"),
+            ("invalid_semantics_class", _bad_semantics, "invalid semantics_class"),
+            ("invalid_language_status", _bad_lang_status, "invalid status"),
             ("invalid_tier", _bad_tier, "invalid tier"),
+            ("invalid_lowering_status", _bad_lowering_status, "invalid status"),
             ("unknown_from", _bad_from, "unknown 'from'"),
             ("unknown_to", _bad_to, "ghost_to"),
             ("unknown_sidecar", _bad_sidecar, "ghost_sidecar"),

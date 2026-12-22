@@ -15,6 +15,7 @@
         let
           isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
           isLinux = pkgs.stdenv.hostPlatform.isLinux;
+          pythonEnv = pkgs.python313.withPackages (ps: [ ps.ezdxf ]);
         in
         {
           default = pkgs.mkShell {
@@ -38,8 +39,13 @@
               # Benchmark & Gate 1 independent oracle tools
               hyperfine
               poppler-utils
-              python313
+              pythonEnv
               uv
+
+              # Gate 2 external oracle & baseline tools
+              resvg
+              d2
+              graphviz
             ] ++ pkgs.lib.optionals isLinux (with pkgs; [
               fontconfig
               freetype
@@ -47,7 +53,7 @@
             ]);
 
             shellHook = ''
-              export UV_PYTHON="${pkgs.python313}/bin/python3"
+              export UV_PYTHON="${pythonEnv}/bin/python3"
               export UV_PYTHON_DOWNLOADS=never
             '' + pkgs.lib.optionalString isDarwin ''
               export CARGO_HTTP_MULTIPLEXING=false

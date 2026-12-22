@@ -60,10 +60,31 @@ TIER3_ALLOWED_SEMANTICS = frozenset(
 LINT_IR_ROLES = frozenset({"semantic_ir", "solved_ir"})
 
 _CONTAINMENT_TOKEN_SPLIT_RE = re.compile(r"[^a-z0-9]+")
+_CONTAINMENT_NEGATION_TOKENS = frozenset(
+    {
+        "no",
+        "not",
+        "without",
+        "disabled",
+        "none",
+        "never",
+        "unsandboxed",
+        "unjailed",
+        "unbounded",
+        "unlimited",
+        "uncontained",
+        "unrestricted",
+        "uncapped",
+    }
+)
 
 
 def _tokenize_containment_entry(entry: str) -> list[str]:
     return [tok for tok in _CONTAINMENT_TOKEN_SPLIT_RE.split(entry.lower()) if tok]
+
+
+def _is_negated_containment_entry(tokens: list[str]) -> bool:
+    return bool(set(tokens) & _CONTAINMENT_NEGATION_TOKENS)
 
 
 def _matches_sandbox_jail(tokens: list[str]) -> bool:
@@ -82,9 +103,8 @@ def _matches_fuel_bound(tokens: list[str]) -> bool:
 
 def _matches_post_eval_ir(tokens: list[str]) -> bool:
     token_set = set(tokens)
-    return bool(token_set & {"ir", "frame", "scene"}) and bool(
-        token_set & {"eval", "post", "concrete"}
-    )
+    has_phase = ("post" in token_set and "eval" in token_set) or ("concrete" in token_set)
+    return has_phase and bool(token_set & {"ir", "frame", "scene"})
 
 
 CONTAINMENT_REQUIREMENTS: tuple[tuple[str, Callable[[list[str]], bool]], ...] = (
@@ -99,8 +119,11 @@ def _match_distinct_containment_controls(
 ) -> tuple[dict[str, int], dict[str, list[int]]]:
     """Match required containment control classes to distinct entries via bipartite matching."""
     tokenized = [_tokenize_containment_entry(entry) for entry in entries]
+    eligible = [
+        idx for idx, tokens in enumerate(tokenized) if not _is_negated_containment_entry(tokens)
+    ]
     candidates: dict[str, list[int]] = {
-        label: [idx for idx, tokens in enumerate(tokenized) if matcher(tokens)]
+        label: [idx for idx in eligible if matcher(tokenized[idx])]
         for label, matcher in CONTAINMENT_REQUIREMENTS
     }
     entry_to_class: dict[int, str] = {}
@@ -156,7 +179,7 @@ def load_map(path: Path | str = DEFAULT_MAP_PATH) -> dict[str, Any]:
 
 
 def audit_map(data: dict[str, Any]) -> list[str]:
-    """Run all 4 formal audit-power checks; return list of violation messages (empty = clean)."""
+    """Run all 5 formal audit-power checks (1, 1b, 2, 3, 4); return list of violation messages (empty = clean)."""
     violations: list[str] = []
 
     if not isinstance(data, dict):
@@ -857,6 +880,22 @@ def _cmd_summary(args: argparse.Namespace, data: dict[str, Any]) -> int:
     return 0
 
 
+def _emit_audit_error(as_json: bool, message: str) -> None:
+    if as_json:
+        print(
+            json.dumps(
+                {
+                    "ok": False,
+                    "violation_count": 1,
+                    "violations": [message],
+                },
+                indent=2,
+            )
+        )
+    else:
+        print(f"Error: {message}", file=sys.stderr)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Query and audit the Sculta compiler-tower lowering map."
@@ -891,13 +930,32 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.command == "audit-power":
-        data = load_json(args.map)
+        try:
+            data = load_json(args.map)
+        except OSError as exc:
+            _emit_audit_error(args.json, f"IO: {exc}")
+            return 2
+        except UnicodeDecodeError as exc:
+            _emit_audit_error(args.json, f"Schema: invalid UTF-8: {exc}")
+            return 1
+        except json.JSONDecodeError as exc:
+            _emit_audit_error(args.json, f"Schema: invalid JSON: {exc}")
+            return 1
         return _cmd_audit_power(args, data)
 
     try:
         data = load_map(args.map)
+    except OSError as exc:
+        _emit_audit_error(args.json, f"IO: {exc}")
+        return 2
+    except UnicodeDecodeError as exc:
+        _emit_audit_error(args.json, f"Schema: invalid UTF-8: {exc}")
+        return 1
+    except json.JSONDecodeError as exc:
+        _emit_audit_error(args.json, f"Schema: invalid JSON: {exc}")
+        return 1
     except ValueError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
+        _emit_audit_error(args.json, f"Schema: {exc}")
         return 1
 
     if args.command == "path":

@@ -12,7 +12,7 @@
       "owner": "sculta-doc",
       "status": "built",
       "containment": [
-        "root_jail_world (SCULTA_DOC_ROOT sandbox; network @preview packages disabled)",
+        "root_jail_world (SCULTA_DOC_ROOT sandbox; network @preview packages blocked)",
         "typst_iteration_fuel (deterministic Typst engine iteration/evaluation cap)",
         "post_eval_frame_ir (zero-ML lints run solely on concrete finite typst_frame_ir)",
         "semantic_scope_markers (sculta_container and sculta_id metadata attribution)"
@@ -27,7 +27,7 @@
       "semantics_class": "total_bounded",
       "needs_global_solver": true,
       "owner": "sculta-2d",
-      "status": "planned"
+      "status": "built"
     },
     {
       "id": "sculta_pipe_eda",
@@ -170,7 +170,7 @@
       "semantics_class": "ground_data",
       "needs_global_solver": false,
       "owner": "sculta-scene2d",
-      "status": "planned"
+      "status": "built"
     },
     {
       "id": "sculta_route_graph",
@@ -181,7 +181,7 @@
       "semantics_class": "ground_data",
       "needs_global_solver": true,
       "owner": "sculta-route",
-      "status": "planned"
+      "status": "built"
     },
     {
       "id": "polyhedral_brep_ir",
@@ -594,16 +594,16 @@
       "label": "Sculta-2D (5 Domain Packs: figure/arch/plan/cad2d/wire)",
       "from": "sculta_pipe_2d",
       "through_irs": ["sculta_route_graph", "sculta_scene2d"],
-      "to": ["svg", "dxf", "pdf", "png"],
+      "to": ["svg", "dxf", "png"],
       "tool": "sculta-2d",
       "tier": "tier_3",
-      "status": "planned",
-      "solver_value_add": "Glyph-first cosmic-text measurement, Cassowary linear constraint solving with provenance conflict attribution, Hanan/A* orthogonal routing, rstar label placement, and BFS egress/clearance checks.",
+      "status": "built",
+      "solver_value_add": "Glyph-first cosmic-text measurement, kasuari QuickXplain MUS solver + dyadic layered seeding, Hanan A* orthogonal router + parallel bus bundling, rstar multi-slot labeler, all 5 domain packs (figure/arch/plan/cad2d/wire), zero-dep R2010 AC1024 DXF writer, sandboxed usvg::roxmltree import_proj() 3D bridge, and BFS egress/clearance checks.",
       "lints_attached_at": "sculta_scene2d",
       "sidecar": "sculta_meta_v1",
       "external_oracle": {
         "target": "svg",
-        "verifier": "planned usvg/resvg raster overlap + exact node/edge ID inventory parity oracle"
+        "verifier": "sculta-bench/oracles/svg_oracle.py (usvg/resvg geometry, pixel contrast, crossings & plan BFS) + sculta-bench/oracles/dxf_oracle.py (ezdxf audit)"
       },
       "replaces_baselines": ["raw_llm_svg_baseline", "mermaid_dot_baseline", "tikz_tex_baseline"]
     },
