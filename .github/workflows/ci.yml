@@ -92,8 +92,8 @@ jobs:
         with:
           workspaces: sculta-2d
 
-      - name: Install poppler-utils, graphviz, and bubblewrap
-        run: sudo apt-get update && sudo apt-get install -y poppler-utils graphviz bubblewrap
+      - name: Install poppler-utils, graphviz, bubblewrap, and fallback fonts
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils graphviz bubblewrap fonts-dejavu-core fonts-liberation
 
       - name: Build sculta-2d CLI for live oracle tests
         run: (cd sculta-2d && cargo build --locked -p sculta-2d --features cli)
