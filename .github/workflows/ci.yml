@@ -65,6 +65,14 @@ jobs:
           (cd sculta-2d && cargo test --locked --workspace)
           (cd sculta-2d && cargo test --locked --workspace --no-default-features)
 
+      - name: Verify Sculta-2D -> Sculta-Doc handoff (check-handoff)
+        run: |
+          (cd sculta-2d && cargo build --locked -p sculta-2d --features cli)
+          (cd sculta-doc && cargo build --locked)
+          python3 scripts/check_2d_to_doc_handoff.py \
+            --sculta-2d-bin sculta-2d/target/debug/sculta-2d \
+            --sculta-doc-bin sculta-doc/target/debug/sculta-doc
+
   bench-oracles:
     name: Independent Oracles (ubuntu-latest)
     runs-on: ubuntu-latest
