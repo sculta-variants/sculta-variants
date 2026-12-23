@@ -16,8 +16,8 @@ jobs:
     environment:
       CARGO_TERM_COLOR: always
       CARGO_INCREMENTAL: "0"
-      HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_ENV_HINTS: "1"
 
     steps:
       - checkout
@@ -74,7 +74,10 @@ jobs:
           name: Install poppler
           command: |
             set -euo pipefail
-            command -v pdftoppm >/dev/null 2>&1 || brew install poppler
+            if ! command -v pdftoppm >/dev/null 2>&1; then
+              brew update
+              brew install poppler
+            fi
             pdftoppm -v
 
       - run:
