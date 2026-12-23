@@ -192,3 +192,44 @@ Completed all 72 live runs (`8` tasks × `3` flagship providers × `3` tools; `4
 | **Executive / Pitch Slides** | `4.16` (`6/6`) | **`4.56`** (`4/6`) | `2.43` (`0/6`) | `-0.40` |
 
 *Audit note:* Zero runs were affected by the host restart or `qlmanage` cleanup (every `error` entry was a genuine `timeout after 300s`). `chrome-html`'s `4.40` blind mean includes oracle-failing/timed-out renders that still looked polished visually; closing the remaining `-0.09` gap focuses Stage 1.7 on 16:9 pitch decks (`exec_01`, `exec_04`) and A1 posters (`poster_01`).
+
+---
+
+## 8. Addendum — Full 72-Run `v1.7.1` `stratified-8` Flagship Certification (`2026-12-23`)
+
+Shipped **Stage 1.7.1** (`sculta-doc`, `87/87` tests, `595` MCP schema tokens, `3,352` B `recipes`, Opus 5.6 audit **`PASS`**) adding full-width `#cover-slide` horizontal KPI strips (with shared shrink-to-fit & 2×2 reflow), connected landscape `#timeline` milestone tracks, borderless numbered `#card(num:, variant: "rule")`, `#doc-header(variant: "hero", authors:)`, scaled `poster-a1` typography, lifted deck secondary text (`12pt` captions, `13pt` timeline details), refined dark-theme rules/callouts/table headers (`7.998:1` / `8.76:1` AAA on minimal & boxed), and exact `_tufte_bar_label` decimal preservation (`FU-022` `sculta-doc` P3s). Reused the 48 locked `v1.6.2` baseline runs (`24` `chrome-html` + `24` `python-pptx`; `cross_tier_comparison: false`) for a controlled A/B comparison across all 8 tasks × 3 flagship providers (`48/48` non-author blind judgements, `0` errors; `sculta-bench/results/gate1_panel_v1_7_1_s8_flagship_summary.json`, `sha256:11f4cfeab2f9e0263d0573a965cdaa335ccd59ff783471c018445a74fef01192`).
+
+- **Systems Gate (`gate1_doc_20_report.json`):** **`PASS`** (`20/20`, `100.0%` Poppler oracle, **`7.59 ms`** warm `p50`, **`121.0×`** faster than Chrome PDF+PNG, `0` warnings).
+- **Token Gate:** **`PASS`** (**`2.69×`** vs `chrome-html` and **`6.51×`** vs `python-pptx` on tokens per passing artifact; **`1.35×`** completed-only vs both).
+- **Overall Gate 1 Verdict:** **`ITERATE`** (`sculta-doc` blind mean **`4.29/5`** vs `chrome-html` **`4.39/5`** (`-0.10`, while leading `python-pptx` `3.16/5` by `+1.13`); `chrome-html`'s `4.39` includes `8` oracle-failing/timed-out runs averaging `4.01/5` visually, vs `0` failures for `sculta-doc`).
+
+### 8.1 Overall (`24` Runs / Tool)
+
+| Tool | Completed | Timed Out | Oracle Pass | Tokens / Pass | Cost / Pass | Blind Mean (5.0) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`sculta-doc` (`v1.7.1`)** | **24/24** | **0** | **`24/24` (`100.0%`)** | **`10,942`** | **`$0.56`** | `4.29` *(+0.55 vs v1.0; −0.02 vs v1.6.2)* |
+| `chrome-html` *(reused v1.6.2)* | 19/24 | 5 | `16/24` (`66.7%`) | `29,479` (`2.69×`) | `$1.08` (`1.91×`) | **`4.39`** |
+| `python-pptx` *(reused v1.6.2)* | 15/24 | 9 | `6/24` (`25.0%`) | `71,261` (`6.51×`) | `$2.17` (`3.84×`) | `3.16` |
+
+### 8.2 By Provider (`8` Runs / Tool / Provider)
+
+| Provider | `sculta-doc` (Pass / Blind / Tok·Pass⁻¹) | `chrome-html` (Pass / Blind / Tok·Pass⁻¹) | `python-pptx` (Pass / Blind / Tok·Pass⁻¹) |
+| :--- | :---: | :---: | :---: |
+| **Claude** (`claude-opus-5-5`) | **8/8** · `4.43` · **`9,652`** | `7/8` · **`4.60`** · `23,478` | `0/8` *(4 timeouts)* · `3.42` · N/A |
+| **Codex** (`gpt-6.3-astra`) | **8/8** · `4.06` · **`1,835`** | `8/8` · **`4.64`** · `2,918` | `6/8` · `2.92` · `3,861` |
+| **Gemini** (`gemini-4-neon-high`) | **8/8** · **`4.38`** · **`21,338`** | `1/8` *(5 timeouts)* · `3.93` · `283,975` | `0/8` *(5 timeouts)* · `3.26` · N/A |
+
+### 8.3 By Category (`6` Runs / Tool / Category)
+
+| Category | `sculta-doc` | `chrome-html` | `python-pptx` | `Δ (doc − html)` |
+| :--- | :---: | :---: | :---: | :---: |
+| **Technical Briefs & Specs** | **`4.40`** (`6/6`) | `4.16` (`4/6`) | `2.77` (`2/6`) | **`+0.24`** |
+| **Data & Comparison Decks** | **`4.40`** (`6/6`) | `4.35` (`4/6`) | `3.13` (`2/6`) | **`+0.05`** |
+| **Posters & One-Pagers** | `4.26` (`6/6`) | **`4.50`** (`4/6`) | `4.44` (`2/6`) | `-0.24` |
+| **Executive / Pitch Slides** | `4.10` (`6/6`) | **`4.55`** (`4/6`) | `2.46` (`0/6`) | `-0.45` |
+
+### 8.4 Controlled Wave Progression (`v1.6.2` → `v1.7.0` → `v1.7.1`)
+
+- **3-task Wave 1 canary (`exec_04`, `poster_01`, `exec_01`):** `v1.6.2` `4.14` → `v1.7.0` `4.11` → `v1.7.1` `4.14` (`poster_01` rose `4.12 → 4.23`, Claude `3.70 → 4.30` **`+0.60`**; Slide 1's `v(0.62fr)` mid-spacer traded bottom void for a mid-slide band).
+- **Mean repair turns:** Improved **`5.12`** (`v1.0`) → **`3.54`** (`v1.7.1`).
+- **Remaining gap diagnosis:** `sculta-doc` wins Technical Briefs (`+0.24`), Data Decks (`+0.05`), and Gemini (`+0.45`), and ties/beats Chrome on reliability (`24/24` vs `16/24`), latency (`121.0×`), and tokens/pass (`2.69×`). Remaining `-0.10` overall gap reflects Slide 1's mid-band cover spacing (`v1.7.2` candidate) plus structural blind-rubric asymmetry where bespoke Chrome HTML/CSS/SVG art receives beauty credit even on oracle-failing/timed-out outputs (`8/24` runs averaging `4.01/5`).

@@ -504,6 +504,7 @@ def _build_benchmarks() -> dict[str, Any]:
     panel_canary_path = results_dir / "gate1_panel_v1_5_canary_summary.json"
     panel_canary_v150_path = results_dir / "gate1_panel_v1_5_0_canary_summary.json"
     panel_v15_candidates = (
+        ("gate1_panel_v1_7_1_s8_flagship_summary.json", "v1.7.1 flagship"),
         ("gate1_panel_v1_6_2_s8_flagship_summary.json", "v1.6.2 flagship"),
         ("gate1_panel_v1_5_summary.json", "v1.5"),
     )
@@ -741,8 +742,12 @@ def _build_specimens() -> list[dict[str, Any]]:
 def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
     panel_v15 = benchmarks.get("gate1_live_panel_v1_5")
     panel_canary = benchmarks.get("gate1_live_panel_v1_5_canary")
+    s15_verdict = (
+        str(panel_v15.get("overall_gate1_status") or panel_v15.get("gate_status") or "COMPLETE")
+        if panel_v15
+        else ""
+    )
     if panel_v15:
-        s15_verdict = str(panel_v15.get("overall_gate1_status") or panel_v15.get("gate_status") or "COMPLETE")
         s15_status = "Built · GO" if s15_verdict == "GO" else "Built · Tuning"
         s15_state = "done" if s15_verdict == "GO" else "iterate"
         p_label = str(benchmarks.get("gate1_live_panel_v1_5_label") or "v1.5")
@@ -778,7 +783,7 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
                 f"{v_ok}/{v_runs} verified pass ({v_to} timeouts){pass_cmp}, "
                 f"{float(vs_ch):.2f}× fewer tokens/pass than Chrome ({float(vs_px):.2f}× vs PPTX), "
                 f"blind visual {float(sc_blind):.2f}/5 vs {float(ch_blind):.2f}/5 Chrome. "
-                "Stage 1.6 Tufte polish is shipped (67/67 tests, 595 MCP tokens)."
+                "Stage 1.6 Tufte visuals and Stage 1.7.1 executive craft polish are shipped (87/87 tests, 595 MCP tokens)."
             )
         else:
             s15_detail = (
@@ -956,15 +961,16 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
             "label": "Stage 1",
             "title": "Sculta-Doc First Release",
             "modules": ["sculta-doc"],
-            "status": "Built · Baseline",
-            "state": "iterate",
+            "status": "Built · Closed via 1.7.1" if s15_verdict == "GO" else "Built · Baseline",
+            "state": "done" if s15_verdict == "GO" else "iterate",
             "maturity": "built",
             "detail": (
                 lambda p1: (
                     "Passed 20/20 independent PDF checks in milliseconds and hit "
                     f"{p1['pass_pct']:.1f}% pass rate with zero timeouts in a 72-run live agent trial "
                     f"(using {p1['ch_ratio']:.1f}×–{p1['px_ratio']:.1f}× fewer tokens per valid document than Chrome "
-                    f"and python-pptx). Visual polish ({p1['sc_blind']:.2f} vs Chrome {p1['ch_blind']:.2f}) and fix retries stayed open."
+                    f"and python-pptx). Visual polish ({p1['sc_blind']:.2f} vs Chrome {p1['ch_blind']:.2f}) and fix retries "
+                    + ("closed with Gate 1 GO in v1.7.1." if s15_verdict == "GO" else "stayed open.")
                 )
             )(
                 (
@@ -993,7 +999,11 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
         {
             "id": "stage-1-5",
             "label": "Stage 1.5",
-            "title": "Polish, Recipes & Stage 1.6 Tufte Visuals",
+            "title": (
+                "Polish, Tufte Visuals & Gate 1 GO (v1.5–1.7.1)"
+                if s15_verdict == "GO"
+                else "Polish, Tufte Visuals & Craft (v1.5–1.7.1)"
+            ),
             "modules": ["sculta-doc", "sculta-bench"],
             "status": s15_status,
             "state": s15_state,
@@ -1117,6 +1127,21 @@ def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
             "Systems gate report unavailable or invalid. "
             f"Live agent panel (≥3× fewer retries vs raw SVG, beats d2 blind rubric) {g2_def_tag}."
         )
+    panel_v15 = benchmarks.get("gate1_live_panel_v1_5")
+    s15_verdict = (
+        str(panel_v15.get("overall_gate1_status") or panel_v15.get("gate_status") or "COMPLETE")
+        if isinstance(panel_v15, dict)
+        else ""
+    )
+    if s15_verdict == "GO":
+        sdoc_status = "Built · Gate 1 GO"
+        sdoc_state = "done"
+    elif panel_v15:
+        sdoc_status = "Built · Tuning"
+        sdoc_state = "iterate"
+    else:
+        sdoc_status = "Built · Provisional"
+        sdoc_state = "iterate"
     return [
         {
             "id": "sculta-core",
@@ -1166,19 +1191,21 @@ def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
         {
             "id": "sculta-doc",
             "name": "Sculta-Doc",
-            "stage": "Stage 1 / 1.5 + 1.6",
-            "status": "Built · Provisional",
-            "state": "iterate",
+            "stage": "Stage 1 / 1.5–1.7.1",
+            "status": sdoc_status,
+            "state": sdoc_state,
             "maturity": "built",
             "role": "Slide decks, technical briefs, RFCs, and A1 conference posters",
             "replaces": "Fragile python-pptx pixel math, verbose LaTeX, and slow headless Chrome PDF runs",
             "tier": "Tier 2 · Typst + built-in @sculta/doc helpers",
-            "language_stack": "Pure-Rust Typst 0.15.1 + bundled open fonts (IBM Plex, JetBrains Mono) + layout checker + Stage 1.6 Tufte micro-visuals",
+            "language_stack": "Pure-Rust Typst 0.15.1 + bundled open fonts (IBM Plex, JetBrains Mono) + layout checker + Stage 1.6 Tufte & Stage 1.7 craft",
             "summary": (
                 "Turns concise text files into polished PDF, SVG, and PNG documents in a few milliseconds "
-                "(59/59 tests, 595 MCP tokens). Stage 1.6 adds exact-zero #bar-chart, #dot-interval, #sparkline, "
-                "#slopegraph, #small-multiples, and SCALE_INTEGRITY guards. Before returning a file, it measures "
-                "the exact position, size, and contrast of every text line, image, and box so broken slides are caught immediately."
+                "(87/87 tests, 595 MCP tokens). Stage 1.6 adds exact-zero #bar-chart, #dot-interval, #sparkline, "
+                "#slopegraph, #small-multiples, and SCALE_INTEGRITY guards; Stage 1.7.1 adds executive cover KPI strips, "
+                "connected milestone tracks, borderless numbered rule cards, hero poster headers, and refined dark-theme contrast. "
+                "Before returning a file, it measures the exact position, size, and contrast of every text line, image, and box "
+                "so broken slides are caught immediately."
             ),
             "how_it_works": (
                 "AI models already know how to write Typst, so Sculta-Doc layers simple helpers (#cover-slide, #metric, "

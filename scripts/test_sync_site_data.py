@@ -766,6 +766,67 @@ class TestSyncSiteDataGate2(unittest.TestCase):
         self.assertNotIn("PASS", var2d["gate_threshold"])
         self.assertIn("D-012", var2d["in_progress_note"])
 
+    def test_gate1_v171_full_72_run_summary_iterate_and_go(self) -> None:
+        base_summary = {
+            "overall_gate1_status": "ITERATE",
+            "completion_token_reduction": {"vs_chrome-html": 2.69, "vs_python-pptx": 6.51},
+            "tools": {
+                "sculta-doc": {
+                    "runs": 24,
+                    "verified_passes": 24,
+                    "timed_out_runs": 0,
+                    "mean_blind_score": 4.29,
+                },
+                "chrome-html": {"verified_passes": 16, "mean_blind_score": 4.39},
+                "python-pptx": {"verified_passes": 6, "mean_blind_score": 3.16},
+            },
+        }
+        real_read_json = ssd._read_json
+
+        def make_reader(payload: dict):
+            def fake_read(path: Path):
+                if path.name == "gate1_panel_v1_7_1_s8_flagship_summary.json":
+                    return payload
+                return real_read_json(path)
+
+            return fake_read
+
+        with mock.patch.object(ssd, "_read_json", side_effect=make_reader(base_summary)):
+            benchmarks = ssd._build_benchmarks()
+
+        self.assertEqual(
+            benchmarks["gate1_live_panel_v1_5_source"],
+            "gate1_panel_v1_7_1_s8_flagship_summary.json",
+        )
+        self.assertEqual(benchmarks["gate1_live_panel_v1_5_status"], "complete")
+        stages = ssd._build_stages(benchmarks)
+        stage1 = _stage_by_id(stages, "stage-1")
+        stage15 = _stage_by_id(stages, "stage-1-5")
+        sdoc = _variant_by_id(ssd._build_variants(benchmarks), "sculta-doc")
+        self.assertEqual(stage1["status"], "Built · Baseline")
+        self.assertEqual(stage1["state"], "iterate")
+        self.assertEqual(stage15["status"], "Built · Tuning")
+        self.assertEqual(stage15["state"], "iterate")
+        self.assertEqual(sdoc["status"], "Built · Tuning")
+        self.assertEqual(sdoc["state"], "iterate")
+        for needle in ("v1.7.1 flagship", "24/24", "2.69×", "6.51×", "4.29/5", "4.39/5", "87/87"):
+            self.assertIn(needle, stage15["detail"])
+
+        go_summary = copy.deepcopy(base_summary)
+        go_summary["overall_gate1_status"] = "GO"
+        with mock.patch.object(ssd, "_read_json", side_effect=make_reader(go_summary)):
+            go_benchmarks = ssd._build_benchmarks()
+        go_stages = ssd._build_stages(go_benchmarks)
+        go_s1 = _stage_by_id(go_stages, "stage-1")
+        go_s15 = _stage_by_id(go_stages, "stage-1-5")
+        go_sdoc = _variant_by_id(ssd._build_variants(go_benchmarks), "sculta-doc")
+        self.assertEqual(go_s1["status"], "Built · Closed via 1.7.1")
+        self.assertEqual(go_s1["state"], "done")
+        self.assertEqual(go_s15["status"], "Built · GO")
+        self.assertEqual(go_s15["state"], "done")
+        self.assertEqual(go_sdoc["status"], "Built · Gate 1 GO")
+        self.assertEqual(go_sdoc["state"], "done")
+
     def test_gate1_v162_full_72_run_summary_updates_stage15(self) -> None:
         mock_v162 = {
             "overall_gate1_status": "ITERATE",
@@ -784,6 +845,8 @@ class TestSyncSiteDataGate2(unittest.TestCase):
         real_read_json = ssd._read_json
 
         def fake_read(path: Path):
+            if path.name == "gate1_panel_v1_7_1_s8_flagship_summary.json":
+                return None
             if path.name == "gate1_panel_v1_6_2_s8_flagship_summary.json":
                 return mock_v162
             return real_read_json(path)
@@ -799,7 +862,7 @@ class TestSyncSiteDataGate2(unittest.TestCase):
         stage15 = _stage_by_id(ssd._build_stages(benchmarks), "stage-1-5")
         self.assertEqual(stage15["status"], "Built · Tuning")
         self.assertEqual(stage15["state"], "iterate")
-        for needle in ("v1.6.2 flagship", "24/24", "2.77×", "6.71×", "4.31/5", "4.40/5", "67/67"):
+        for needle in ("v1.6.2 flagship", "24/24", "2.77×", "6.71×", "4.31/5", "4.40/5", "87/87"):
             self.assertIn(needle, stage15["detail"])
 
 
