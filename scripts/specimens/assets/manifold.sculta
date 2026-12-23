@@ -1,0 +1,21 @@
+units("mm")
+
+# Z-up manifold block with a stepped back and a relief notch on the right.
+_stock = extrude2d([(0,0),(148,0),(148,23),(132,23),(132,38),(148,38),(148,57),(92,57),(92,94),(0,94)], 0, 24)
+_riser = box(46, 33, 12, at=(64, 69, 28))
+_inlet = cyl(9, 48, segs=48, at=(23, 16, 16.3))
+_outlet = cyl(6.5, 34, segs=36, at=(82, 84.2, 25))
+_well = cyl(10, 20, segs=48, at=(65, 66, 32))
+_gallery = cyl(4.5, 154, axis=x, segs=32, at=(74, 16, 10))
+_front_relief = box(28, 8, 7, at=(109, 2, 21.5))
+
+body = _stock | add(_riser) | cut(_inlet) | cut(_outlet) | cut(_well) | cut(_gallery) | cut(_front_relief)
+  | mat("manifold aluminum", color=(0.64,0.69,0.74), metallic=0.73, roughness=0.33)
+
+# Separate hollow retainer and two socket-head plugs seated above the block.
+retainer = pipe(13, 7.5, 7, segs=48, z0=34, at=(65, 66, 0))
+  | mat("retainer bronze", color=(0.66,0.43,0.20), metallic=0.7, roughness=0.36)
+
+def plug(x, y, z) = cyl(5.3, 6.5, segs=24, z0=z, at=(x,y,0)) | cut(cyl(2.3, 5, segs=6, at=(x,y,z+6)))
+plug_a = plug(48, 76, 34) | mat("plug steel", color=(0.28,0.31,0.36), metallic=0.8, roughness=0.31)
+plug_b = plug(108, 44, 24) | mat("plug steel", color=(0.28,0.31,0.36), metallic=0.8, roughness=0.31)

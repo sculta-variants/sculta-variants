@@ -1,39 +1,49 @@
-# SPECIMEN 08 · Sculta-2D wire pack · clean-dark · px
-# Incident Command Desktop -> CoW Rollback modal -> On-Call Pager mobile.
-# Vertical nav is a roving-tabindex group (one tab stop at focus_order=1).
 pack("wire")
 units("px")
 theme("clean-dark")
 
-desk = screen("Incident Command Desktop", device="desktop", w=760, h=420) {
-    side = group("Console Nav") {
-        n1 = btn("Incidents", variant="primary", w=150, h=44, focus_order=1)
-        n2 = btn("Deploys", variant="secondary", w=150, h=44) | south_of(n1, gap=10) | align_left(n1)
-        n3 = btn("SLOs", variant="secondary", w=150, h=44) | south_of(n2, gap=10) | align_left(n2)
-        n4 = btn("Runbooks", variant="secondary", w=150, h=44) | south_of(n3, gap=10) | align_left(n3)
-        n5 = btn("On-Call", variant="secondary", w=150, h=44) | south_of(n4, gap=10) | align_left(n4)
+workspace = screen("Desktop / Incident workspace", device="desktop", w=822, h=574) {
+    global_nav = nav(items=["Queue", "Incidents", "Approvals", "Audit"], orientation="horizontal", w=774, h=48, focus_order=1)
+    sidebar = group("Queues", w=182, h=330, pad=16) | south_of(global_nav, gap=20) | align_left(global_nav) {
+        live = btn("Active incidents", variant="secondary", disabled=false, w=144, h=48, focus_order=2)
+        stale = btn("Deferred reviews", variant="secondary", disabled=false, w=144, h=48, focus_order=3) | south_of(live, gap=12) | align_left(live)
+        archive = btn("Audit archive", variant="secondary", disabled=true, w=144, h=48, focus_order=4) | south_of(stale, gap=12) | align_left(stale)
     }
-    hdr = header("SEV-1 · checkout-api 5xx", level=1) | east_of(side, gap=28) | align_top(side)
-    query = form_field("Log Query", placeholder="service:checkout status:5xx", required=true, w=480, h=48, focus_order=2) | south_of(hdr, gap=24) | align_left(hdr)
-    window = form_field("Time Window", placeholder="last 30m", required=false, w=228, h=48, focus_order=3) | south_of(query, gap=16) | align_left(query)
-    owner = form_field("Commander", placeholder="@sre-oncall", required=true, w=228, h=48, focus_order=4) | east_of(window, gap=24) | align_y(window)
-    run = btn("Run Query", variant="secondary", w=228, h=48, focus_order=5) | south_of(window, gap=28) | align_left(window)
-    rollback = btn("Roll Back Deploy", variant="primary", w=228, h=48, focus_order=6) | east_of(run, gap=24) | align_y(run)
+    results = group("Search and filters", w=294, h=330, pad=16) | east_of(sidebar, gap=16) | align_top(sidebar) {
+        query = form_field("Incident query", placeholder="Incident ID or service", required=false, w=254, h=52, focus_order=5)
+        severity = form_field("Severity", placeholder="Select impact level", required=true, w=254, h=52, focus_order=6) | south_of(query, gap=12) | align_left(query)
+        selected = header("INC-418 / Checkout", level=3, w=254, h=44) | south_of(severity, gap=16) | align_left(severity)
+        search = btn("Apply filters", variant="primary", disabled=false, w=160, h=48, focus_order=7) | south_of(selected, gap=12) | align_left(selected)
+    }
+    inspector = group("Incident inspector", w=266, h=330, pad=16) | east_of(results, gap=16) | align_top(results) {
+        owner = form_field("Responder", placeholder="Primary on-call", required=true, w=228, h=52, focus_order=8)
+        reason = form_field("Change ticket", placeholder="Paste a rollback reference or incident change ticket", required=false, w=228, h=64, focus_order=9) | south_of(owner, gap=12) | align_left(owner)
+        close_incident = btn("Close incident", variant="danger", disabled=true, w=228, h=48, focus_order=10) | south_of(reason, gap=14) | align_left(reason)
+        request = btn("Request approval", variant="primary", disabled=false, w=228, h=48, focus_order=11) | south_of(close_incident, gap=12) | align_left(close_incident)
+    }
 }
 
-confirm = modal("CoW Rollback", dismissible=true, w=420, h=340) | east_of(desk, gap=180) | align_y(rollback) {
-    m_hdr = header("Confirm Atomic Rollback", level=2)
-    reason = form_field("Reason", placeholder="5xx after v2.14.0", required=true, w=340, h=48, focus_order=7) | south_of(m_hdr, gap=24) | align_left(m_hdr)
-    ack = btn("Confirm Rollback", variant="primary", w=340, h=48, focus_order=8) | south_of(reason, gap=24) | align_left(reason)
-    cancel = btn("Cancel", variant="secondary", w=340, h=48, focus_order=9) | south_of(ack, gap=16) | align_left(ack)
+approval = modal("Approval / Escalate INC-418", dismissible=true, w=332, h=272, pad=18) | east_of(workspace, gap=120) | align_y(workspace) {
+    review = header("Confirm response owner", level=2, w=294, h=48)
+    decision = form_field("Approval note", placeholder="Add decision context", required=false, w=294, h=52, focus_order=12) | south_of(review, gap=14) | align_left(review)
+    cancel = btn("Cancel approval", variant="secondary", disabled=false, w=132, h=48, focus_order=13) | south_of(decision, gap=20) | align_left(decision)
+    approve = btn("Approve action", variant="primary", disabled=false, w=150, h=48, focus_order=14) | east_of(cancel, gap=12) | align_top(cancel)
 }
 
-pager = screen("On-Call Pager", device="mobile", w=320, h=420) | east_of(confirm, gap=180) | align_y(ack) {
-    p_hdr = header("Rollback Complete", level=2)
-    p_ack = btn("Acknowledge Page", variant="primary", w=256, h=52, focus_order=10) | south_of(p_hdr, gap=28) | align_left(p_hdr)
-    p_esc = btn("Escalate", variant="secondary", w=256, h=52, focus_order=11) | south_of(p_ack, gap=16) | align_left(p_ack)
-    p_note = form_field("Handoff Note", placeholder="v2.13.4 restored", required=false, w=256, h=48, focus_order=12) | south_of(p_esc, gap=24) | align_left(p_esc)
+pager = screen("Mobile / Pager confirmation", device="mobile", w=306, h=342) | east_of(approval, gap=156) | align_top(workspace) {
+    pager_title = header("Pager sent to on-call", level=1, w=264, h=48)
+    pager_context = callout("INC-418 / Checkout", w=264, h=44) | south_of(pager_title, gap=12) | align_left(pager_title)
+    receipt = form_field("Receipt ID", placeholder="Awaiting acknowledgement", required=false, w=264, h=52, focus_order=1) | south_of(pager_context, gap=12) | align_left(pager_context)
+    ack = btn("Acknowledge page", variant="primary", disabled=false, w=264, h=44, focus_order=2) | south_of(receipt, gap=14) | align_left(receipt)
 }
 
-flow_link(rollback.east -> confirm.west, label="open modal")
-flow_link(ack.east -> pager.west, label="commit + page")
+recovery = screen("Tablet / Conflict recovery", device="tablet", w=480, h=314) | south_of(pager, gap=40) | align_left(pager) {
+    conflict = header("Conflicting approval detected", level=1, w=438, h=48)
+    record = form_field("Conflicting change", placeholder="INC-418 already has a response owner", required=false, w=438, h=52, focus_order=1) | south_of(conflict, gap=14) | align_left(conflict)
+    reload = btn("Reload decision", variant="secondary", disabled=false, w=210, h=48, focus_order=2) | south_of(record, gap=18) | align_left(record)
+    discard = btn("Discard draft", variant="danger", disabled=false, w=216, h=48, focus_order=3) | east_of(reload, gap=12) | align_top(reload)
+}
+
+flow_link(request.east -> approval.west, id="request_approval", label="Request approval", trigger="submit")
+flow_link(approval.east -> pager.west, id="notify_pager", label="Approval accepted", trigger="approve")
+flow_link(approval.east -> recovery.west, id="recover_conflict", label="Conflicting update", trigger="conflict")

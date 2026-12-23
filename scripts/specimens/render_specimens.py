@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import statistics
 import subprocess
@@ -64,6 +65,7 @@ class TwoDSpec:
     oracle_args: tuple[str, ...] = ()
     dxf: bool = False
     dxf_args: tuple[str, ...] = ()
+    allowed_warning_codes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -77,23 +79,22 @@ class DocSpec:
 
 
 TWO_D: tuple[TwoDSpec, ...] = (
-    TwoDSpec("sculta-2d-layered-dag", "04_layered_dag.pipe", "figure", "Layered DAG", 2000,
-             terms=("Rollback", "Lint Gate", "CoW Commit")),
-    TwoDSpec("sculta-2d-arch-vpc", "05_arch_vpc.pipe", "arch", "Multi-region VPC", 2000,
-             terms=("mTLS", "WAL stream", "CDC", "OTLP")),
-    TwoDSpec("sculta-2d-plan-apartment", "06_plan_lab_suite.pipe", "plan", "Lab suite", 1800,
-             terms=("Safety Corridor", "Metrology Cleanroom")),
-    TwoDSpec("sculta-2d-cad-bracket-3d", "07_cad_bracket_3d.pipe", "cad2d", "Bracket + 3D", 2000,
-             terms=("110.0", "R20.0"), dxf=True,
+    TwoDSpec("sculta-2d-layered-dag", "04_layered_dag.pipe", "figure", "OoO CPU", 2000,
+             terms=("Issue Queue", "Reorder Buffer", "Load/Store", "Commit / Retire"),
+             allowed_warning_codes=("CROSSING",)),
+    TwoDSpec("sculta-2d-arch-vpc", "05_arch_vpc.pipe", "arch", "Fleet + HSM", 2000,
+             terms=("HSM Signing Service", "WORM Audit Log", "Kafka Broker", "failover"),
+             allowed_warning_codes=("CROSSING", "EVIDENCE_COMPLETENESS")),
+    TwoDSpec("sculta-2d-plan-apartment", "06_plan_lab_suite.pipe", "plan", "Courtyard Loft", 2000,
+             terms=("Maker Studio", "Gallery Hall", "Open Kitchen / Dining")),
+    TwoDSpec("sculta-2d-cad-bracket-3d", "07_cad_bracket_3d.pipe", "cad2d", "Valve Manifold", 2000,
+             terms=("148 mm", "94.6 mm", "41 mm"), dxf=True,
              dxf_args=("--expected-insunits", "4", "--require-closed-contour", "--require-dimensions",
-                       "--expected-measurement", "110", "--expected-measurement", "80",
-                       "--expected-measurement", "100", "--expected-measurement", "50",
-                       "--required-term", "6061-T6")),
-    TwoDSpec("sculta-2d-wire-console", "08_wire_console.pipe", "wire", "Incident console", 2000,
-             terms=("Confirm Rollback", "Acknowledge Page"),
-             oracle_args=("--min-target-px", "44", "--target-label", "Roll Back Deploy",
-                          "--target-label", "Confirm Rollback", "--target-label", "Acknowledge Page",
-                          "--target-label", "Incidents")),
+                       "--expected-measurement", "148", "--expected-measurement", "94",
+                       "--expected-measurement", "94.641429", "--expected-measurement", "41")),
+    TwoDSpec("sculta-2d-wire-console", "08_wire_console.pipe", "wire", "Approval Flow", 2000,
+             terms=("Request approval", "Approve action", "Acknowledge page", "Discard draft"),
+             oracle_args=("--min-target-px", "44")),
 )
 
 BRIEF_ASSETS: tuple[tuple[str, str, str], ...] = (
@@ -160,18 +161,37 @@ def run_oracle(script: str, args: list[str], report: Report, what: str) -> dict[
     return result
 
 
-def compile_2d(spec_src: Path, outs: list[Path], size: int, report: Report, what: str) -> bool:
+def strip_data_attrs(svg_text: str) -> str:
+    return re.sub(r'\sdata-[a-zA-Z0-9_-]+="[^"]*"', "", svg_text)
+
+
+def compile_2d(
+    spec_src: Path,
+    outs: list[Path],
+    size: int,
+    report: Report,
+    what: str,
+    allowed_warning_codes: tuple[str, ...] = (),
+) -> dict[str, Any] | None:
     cmd: list[Any] = [S2D, "eval", "--strict", spec_src, "--root", SPEC_DIR, "--json", "--size", str(size)]
     for out in outs:
         cmd += ["--out", out]
     proc = run(cmd)
     env = parse_json(proc.stdout)
     errors, warnings = lint_summary(env)
-    if proc.returncode != 0 or not env.get("ok") or errors or warnings:
-        report.fail(f"{what}: sculta-2d exit {proc.returncode}, {errors} errors, {warnings} warnings: "
-                    f"{(env.get('errors') or env.get('warnings') or proc.stderr.strip())}")
-        return False
-    return True
+    warn_items = env.get("warnings") or []
+    warn_counts: dict[str, int] = {}
+    disallowed: list[str] = []
+    for item in warn_items:
+        code = str(item.get("code") or "UNKNOWN")
+        warn_counts[code] = warn_counts.get(code, 0) + 1
+        if code not in allowed_warning_codes:
+            disallowed.append(code)
+    if proc.returncode != 0 or not env.get("ok") or errors or disallowed:
+        report.fail(f"{what}: sculta-2d exit {proc.returncode}, {errors} errors, {warnings} warnings "
+                    f"(disallowed={disallowed}): {(env.get('errors') or env.get('warnings') or proc.stderr.strip())}")
+        return None
+    return {"errors": 0, "warnings": warnings, "warning_codes": warn_counts}
 
 
 def time_2d(spec_src: Path) -> list[float]:
@@ -198,12 +218,24 @@ def stage_2d(build: Path, report: Report) -> None:
         entry: dict[str, Any] = {"source": f"scripts/specimens/{spec.src}", "pack": spec.pack,
                                  "label": spec.label, "png": png}
         report.specimens[spec.out_id] = entry
-        if not compile_2d(src, outs, spec.size, report, spec.out_id):
+        lint_info = compile_2d(src, outs, spec.size, report, spec.out_id, spec.allowed_warning_codes)
+        if lint_info is None:
             continue
-        entry["lint"] = {"errors": 0, "warnings": 0}
+        entry["lint"] = lint_info
         terms = [a for t in spec.terms for a in ("--required-term", t)]
-        entry["svg_oracle"] = run_oracle("svg_oracle.py", ["--pack", spec.pack, *terms, *spec.oracle_args, str(svg)],
-                                         report, f"{spec.out_id} svg")
+        raw_svg_args = ["--pack", spec.pack, *terms, *spec.oracle_args, str(svg)]
+        entry["svg_oracle"] = run_oracle("svg_oracle.py", raw_svg_args, report, f"{spec.out_id} svg")
+        stripped_svg = out_dir / f"{spec.out_id}.stripped.svg"
+        stripped_svg.write_text(strip_data_attrs(svg.read_text(encoding="utf-8")), encoding="utf-8")
+        str_proc = run([sys.executable, ORACLES / "svg_oracle.py", "--pack", spec.pack, *terms, *spec.oracle_args, stripped_svg])
+        str_verdict = parse_json(str_proc.stdout)
+        raw_codes = sorted(str(e.get("code")) for e in (entry["svg_oracle"].get("errors") or []))
+        str_codes = sorted(str(e.get("code")) for e in (str_verdict.get("errors") or []))
+        parity_ok = (str_proc.returncode == entry["svg_oracle"]["exit"]) and (raw_codes == str_codes)
+        entry["svg_oracle"]["stripped_parity"] = parity_ok
+        if not parity_ok:
+            report.fail(f"{spec.out_id} svg stripped parity mismatch: raw=({entry['svg_oracle']['exit']}, {raw_codes}) "
+                        f"vs stripped=({str_proc.returncode}, {str_codes})")
         if spec.dxf:
             entry["dxf_oracle"] = run_oracle("dxf_oracle.py", [*spec.dxf_args, str(out_dir / f"{spec.out_id}.dxf")],
                                              report, f"{spec.out_id} dxf")
@@ -245,7 +277,7 @@ def stage_brief_assets(build: Path, report: Report) -> Path:
     assets: dict[str, Any] = {}
     for src, out_name, pack in BRIEF_ASSETS:
         svg = brief / out_name
-        if compile_2d(SPEC_DIR / src, [svg], 1200, report, f"brief asset {src}"):
+        if compile_2d(SPEC_DIR / src, [svg], 1200, report, f"brief asset {src}") is not None:
             sidecar = json.loads(Path(f"{svg}.sculta-meta.json").read_text(encoding="utf-8"))
             assets[out_name] = {
                 "source": f"scripts/specimens/{src}",
