@@ -155,3 +155,40 @@ nix develop --command python3 runners/gate1_agent_panel.py reparse --manifest ru
 nix develop --command python3 runners/gate1_agent_panel.py judge --manifest runs/gate1_panel/manifest.json --judge-mode cross-provider --timeout-sec 240
 nix develop --command python3 runners/gate1_agent_panel.py score --manifest runs/gate1_panel/manifest.json --systems-report results/gate1_doc_20_report.json --out results/gate1_panel_summary.json
 ```
+
+---
+
+## 7. Addendum — Full 72-Run `v1.6.2` `stratified-8` Flagship Certification (`2026-12-22`)
+
+Completed all 72 live runs (`8` tasks × `3` flagship providers × `3` tools; `48/48` non-author cross-provider blind judgements, `0` judge errors) on `sculta-doc v1.6.2` (`sculta-bench/results/gate1_panel_v1_6_2_s8_flagship_summary.json`, `sha256:97a8d7a875270524ef837b9e0818b972d361d7b9f5b71d60f6b5b6ec9650966b`).
+
+- **Systems Gate (`gate1_doc_20_report.json`):** **`PASS`** (`20/20`, `100.0%` Poppler oracle, **`129.79×`** warm speedup vs Chrome PDF+PNG).
+- **Token Gate:** **`PASS`** (**`2.77×`** vs `chrome-html` and **`6.71×`** vs `python-pptx` on tokens per passing artifact; `1.39×` completed-only vs both).
+- **Overall Gate 1 Verdict:** **`ITERATE`** (`sculta-doc` blind mean `4.31/5` trails `chrome-html` `4.40/5` by **`-0.09`** while leading `python-pptx` `3.16/5` by `+1.15`).
+
+### 7.1 Overall (`24` Runs / Tool)
+
+| Tool | Completed | Timed Out | Oracle Pass | Tokens / Pass | Cost / Pass | Blind Mean (5.0) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`sculta-doc` (`v1.6.2`)** | **24/24** | **0** | **`24/24` (`100.0%`)** | **`10,624`** | **`$0.50`** | `4.31` *(+0.57 vs v1.0)* |
+| `chrome-html` | 19/24 | 5 | `16/24` (`66.7%`) | `29,479` (`2.77×`) | `$1.08` (`2.17×`) | **`4.40`** |
+| `python-pptx` | 15/24 | 9 | `6/24` (`25.0%`) | `71,261` (`6.71×`) | `$2.17` (`4.36×`) | `3.16` |
+
+### 7.2 By Provider (`8` Runs / Tool / Provider)
+
+| Provider | `sculta-doc` (Pass / Blind / Tok·Pass⁻¹) | `chrome-html` (Pass / Blind / Tok·Pass⁻¹) | `python-pptx` (Pass / Blind / Tok·Pass⁻¹) |
+| :--- | :---: | :---: | :---: |
+| **Claude** (`claude-opus-5-5`) | **8/8** · `4.39` · **`9,339`** | `7/8` · **`4.61`** · `23,478` | `0/8` *(4 timeouts)* · `3.26` · N/A |
+| **Codex** (`gpt-6.3-astra`) | **8/8** · `4.19` · **`1,929`** | `8/8` · **`4.64`** · `2,918` | `6/8` · `2.91` · `3,861` |
+| **Gemini** (`gemini-4-neon-high`) | **8/8** · **`4.35`** · **`20,605`** | `1/8` *(5 timeouts)* · `3.94` · `283,975` | `0/8` *(5 timeouts)* · `3.39` · N/A |
+
+### 7.3 By Category (`6` Runs / Tool / Category)
+
+| Category | `sculta-doc` | `chrome-html` | `python-pptx` | `Δ (doc − html)` |
+| :--- | :---: | :---: | :---: | :---: |
+| **Technical Briefs & Specs** | **`4.43`** (`6/6`) | `4.16` (`4/6`) | `2.94` (`2/6`) | **`+0.27`** |
+| **Data & Comparison Decks** | **`4.38`** (`6/6`) | `4.36` (`4/6`) | `3.16` (`2/6`) | **`+0.02`** |
+| **Posters & One-Pagers** | `4.27` (`6/6`) | **`4.51`** (`4/6`) | `4.30` (`2/6`) | `-0.24` |
+| **Executive / Pitch Slides** | `4.16` (`6/6`) | **`4.56`** (`4/6`) | `2.43` (`0/6`) | `-0.40` |
+
+*Audit note:* Zero runs were affected by the host restart or `qlmanage` cleanup (every `error` entry was a genuine `timeout after 300s`). `chrome-html`'s `4.40` blind mean includes oracle-failing/timed-out renders that still looked polished visually; closing the remaining `-0.09` gap focuses Stage 1.7 on 16:9 pitch decks (`exec_01`, `exec_04`) and A1 posters (`poster_01`).

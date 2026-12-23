@@ -766,6 +766,42 @@ class TestSyncSiteDataGate2(unittest.TestCase):
         self.assertNotIn("PASS", var2d["gate_threshold"])
         self.assertIn("D-012", var2d["in_progress_note"])
 
+    def test_gate1_v162_full_72_run_summary_updates_stage15(self) -> None:
+        mock_v162 = {
+            "overall_gate1_status": "ITERATE",
+            "completion_token_reduction": {"vs_chrome-html": 2.77, "vs_python-pptx": 6.71},
+            "tools": {
+                "sculta-doc": {
+                    "runs": 24,
+                    "verified_passes": 24,
+                    "timed_out_runs": 0,
+                    "mean_blind_score": 4.31,
+                },
+                "chrome-html": {"verified_passes": 16, "mean_blind_score": 4.4},
+                "python-pptx": {"verified_passes": 6, "mean_blind_score": 3.16},
+            },
+        }
+        real_read_json = ssd._read_json
+
+        def fake_read(path: Path):
+            if path.name == "gate1_panel_v1_6_2_s8_flagship_summary.json":
+                return mock_v162
+            return real_read_json(path)
+
+        with mock.patch.object(ssd, "_read_json", side_effect=fake_read):
+            benchmarks = ssd._build_benchmarks()
+
+        self.assertEqual(
+            benchmarks["gate1_live_panel_v1_5_source"],
+            "gate1_panel_v1_6_2_s8_flagship_summary.json",
+        )
+        self.assertEqual(benchmarks["gate1_live_panel_v1_5_status"], "complete")
+        stage15 = _stage_by_id(ssd._build_stages(benchmarks), "stage-1-5")
+        self.assertEqual(stage15["status"], "Built · Tuning")
+        self.assertEqual(stage15["state"], "iterate")
+        for needle in ("v1.6.2 flagship", "24/24", "2.77×", "6.71×", "4.31/5", "4.40/5", "67/67"):
+            self.assertIn(needle, stage15["detail"])
+
 
 if __name__ == "__main__":
     unittest.main()

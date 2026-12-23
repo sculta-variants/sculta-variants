@@ -4,9 +4,9 @@ Closed-world agent synthesis suite extending `sculta`'s 4-tool, copy-on-write, z
 
 ## Ordered Next-Work Queue *(pick from top unless asked otherwise)*
 
-1. **Stage 2 — `Sculta-2D` Phase 2.4 Live Agent Panel (deferred, quota-gated):** Gate 2 Oracles + 25-Task Systems Benchmark **`PASS`** (`0%` defects, `6.10 ms` warm `p50`; [`docs/17-gate2-benchmark-report.md`](./docs/17-gate2-benchmark-report.md), [`docs/16-sculta-2d-phase24-spec.md`](./docs/16-sculta-2d-phase24-spec.md)). Live multi-provider agent panel (`smoke-5` / `stratified-10` / `full-25`) is **`PENDING — Quota-Gated`** until all 3 native providers are `GREEN` ([`sculta-bench/GATE2_CERTIFICATION.md`](./sculta-bench/GATE2_CERTIFICATION.md)).
-2. **Methodology Formalism & White Paper (WS1–WS4 shipped, draft ready for review):** [`docs/10-research-whitepaper.md`](./docs/10-research-whitepaper.md).
-3. **Full 72-Run Gate 1 `stratified-8` Certification (deferred, quota-gated):** [`sculta-bench/BATCHED_CERTIFICATION.md`](./sculta-bench/BATCHED_CERTIFICATION.md).
+1. **Stage 2 — `Sculta-2D` Phase 2.4 Live Agent Panel (deferred, quota-gated):** Gate 2 Oracles + 25-Task Systems Benchmark **`PASS`** (`0%` defects, **`8.10 ms`** pooled warm `p50`, **`14.10 ms`** max single-task `blueprint` `p50`, **`d2 16/16`**, **`dot 12/12`**, **`raw-svg 25/25`**, **`DXF 4/4`**, **`ezdxf 4/4`**; [`docs/17-gate2-benchmark-report.md`](./docs/17-gate2-benchmark-report.md), [`docs/16-sculta-2d-phase24-spec.md`](./docs/16-sculta-2d-phase24-spec.md)). Live multi-provider agent panel (`smoke-5` / `stratified-10` / `full-25`) is **`PENDING — Quota-Gated`** until all 3 native providers are `GREEN` ([`sculta-bench/GATE2_CERTIFICATION.md`](./sculta-bench/GATE2_CERTIFICATION.md)).
+2. **Stage 1.7 Pitch-Deck / Poster Visual Craft Polish (from 72-run Gate 1 `ITERATE`):** Full 72-run `v1.6.2` `stratified-8` flagship certification completed (`48/48` blind judgements, `0` errors: **`24/24` `100%` oracle pass**, **`2.77×`** vs `chrome-html` / **`6.71×`** vs `python-pptx` tokens/pass, **`4.31/5`** vs `4.40/5` `chrome-html` blind visual -> `ITERATE`; [`docs/05-gate1-benchmark-report.md`](./docs/05-gate1-benchmark-report.md)). Narrow the `-0.09` visual gap on 16:9 pitch decks & A1 posters while keeping strict determinism.
+3. **Methodology Formalism & White Paper (WS1–WS4 shipped, draft ready for review):** [`docs/10-research-whitepaper.md`](./docs/10-research-whitepaper.md) (ready to fold in the completed 72-run Gate 1 `v1.6.2` numbers).
 4. **Stage 3 Compounding Suite (queued behind Gate 2 live panel):** `3A Sculta-EDA`, `3B Sculta-Motion`, `3C Sculta-Viz`, `3D Sculta-Stage`, `Sculta-Img`, `Sculta-Audio` ([`docs/03-stage3-portfolio-briefs.md`](./docs/03-stage3-portfolio-briefs.md), [`docs/08-viz-tufte-and-web-plan.md`](./docs/08-viz-tufte-and-web-plan.md)).
 5. **Stage 3E — `Sculta-Web` (low priority / parked behind 3D):** [`docs/08-viz-tufte-and-web-plan.md`](./docs/08-viz-tufte-and-web-plan.md) §4.
 
@@ -23,10 +23,10 @@ Closed-world agent synthesis suite extending `sculta`'s 4-tool, copy-on-write, z
 
 ## Submodule Map & Docs
 
-- `sculta-core/` — Shared protocol workspace (`sculta-tx`, `sculta-lint`, `sculta-meta`, `sculta-proof`, `sculta-mcp`)
-- `sculta-doc/` — Stage 1 / 1.5.4 + 1.6 Typst host, `@sculta/doc:0.1.0` stdlib, CLI, MCP
-- `sculta-2d/` — Stage 2 Phases 2.1–2.3 (`Sculta-Pipe` v0.2, solver, router, 5 packs, DXF writer, CLI, MCP)
-- `sculta-bench/` — External oracles (`pdf_oracle.py`, `pptx_oracle.py`, `svg_oracle.py`, `dxf_oracle.py`) and Gate 1–2 suites (`BATCHED_CERTIFICATION.md`, `GATE2_CERTIFICATION.md`)
+- `sculta-core/` — Shared protocol workspace (`sculta-tx`, `sculta-lint`, `sculta-meta`, `sculta-proof`, `sculta-mcp`; `37/37` tests)
+- `sculta-doc/` — Stage 1 / 1.5.4 + 1.6.2 Typst host, `@sculta/doc:0.1.0` stdlib, CLI, MCP (`67/67` tests; 72-run Gate 1 `stratified-8`: `24/24` `100%` oracle pass, `4.31/5` blind)
+- `sculta-2d/` — Stage 2 Phases 2.1–2.4 (`Sculta-Pipe` v0.2, solver, router, 5 packs, DXF writer, optimized blueprint proofs, compact `inspect`, CLI, MCP; `418/395` tests)
+- `sculta-bench/` — External oracles (`pdf_oracle.py`, `pptx_oracle.py`, `svg_oracle.py`, `dxf_oracle.py`), Gate 1–2 suites (`BATCHED_CERTIFICATION.md`, `GATE2_CERTIFICATION.md`), `238/238` zero-skip tests
 - `site/` — Public GitHub Pages org hub (`make sync-site`)
 - Start from [`docs/00-suite-charter.md`](./docs/00-suite-charter.md) and [`docs/AGENT_REFERENCE.md`](./docs/AGENT_REFERENCE.md) for full shipped status and doc index.
 

@@ -22,7 +22,7 @@ bedroom = room("Primary Bedroom", w=5.0, h=3.6, min_area=15.0, target_area=18.0)
 }
 
 closet = room("Walk-In Closet", w=2.2, h=2.4, min_area=4.5, target_area=5.28) | south_of(bedroom, flush=true) | align_left(bedroom) {
-    wardrobe = fixture("Wardrobe S", x=1.2, y=1.55, w=0.6, h=0.45, clearance=0.35)
+    wardrobe = fixture("Wardrobe", x=0.85, y=1.55, w=0.95, h=0.45, clearance=0.35)
 }
 
 bath = room("En-Suite Bath", w=2.8, h=2.4, min_area=5.5, target_area=6.72) | east_of(closet, flush=true) | align_top(closet) {

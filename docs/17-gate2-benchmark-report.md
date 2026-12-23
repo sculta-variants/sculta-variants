@@ -147,3 +147,14 @@ nix develop --no-write-lock-file --command make bench-gate2-panel-init
 ```
 
 For the live multi-provider agent panel, follow the single fail-fast `check-wave`-guarded workflow in [`../sculta-bench/GATE2_CERTIFICATION.md`](../sculta-bench/GATE2_CERTIFICATION.md) (`smoke-5` fast canary → `check-wave` + manual DSL-gap checkpoint → baselines → 1 fast non-author judge → score). Do not run unguarded baseline waves before the canary checkpoint passes.
+
+---
+
+## 7. Addendum — Post-Hardening Gate 2 Refresh (`2026-12-22`, `sculta-2d @ 3d7b47a`, `sculta-bench @ d0187db`)
+
+Re-ran `make bench-gate2` (`sculta-bench/results/gate2_2d_25_report.json`, `sha256:82dfe3d2c8f9d65327e7ba5f81fe6004da8466c5d01cbe9e161db24da4e01eb1`) after resolving `FU-016` (`blueprint` proof optimization), `FU-017` (`elapsed_ms` + compact `inspect()`), `FU-020` (nested fan turn rails, butt-cap wall breaks, `d2 16/16`), and `FU-015` (panel sandbox/cancellation hardening).
+
+- **100% Oracle Sweep:** `sculta-2d` **`25/25`** internal (`0` warm/cold failures), **`25/25`** SVG oracle, **`4/4`** DXF oracle, **`25/25`** sidecars; `raw-svg` **`25/25`**; **`d2` `16/16`** (restored from `13/16` via bold edge labels and clean checkout headings with zero oracle edits); `dot` **`12/12`**; `python-ezdxf` **`4/4`**.
+- **Pooled Latency & Ratios:** `sculta-2d` warm `p50` **`8.10 ms`** (`p95` **`13.92 ms`**, down from `25.34 ms`), cold `p50` **`18.70 ms`** (`p95` **`23.29 ms`**, down from `34.96 ms`). Matched warm speedups: **`6.95×`** `raw-svg` (`56.31 ms`), **`12.89×`** `d2` (`99.96 ms`), **`12.83×`** `dot` (`96.20 ms`), **`42.41×`** `python-ezdxf` (`472.97 ms`).
+- **Blueprint Outlier Eliminated (all 6 `blueprint` tasks `< 15 ms` warm `p50`):** `plan_01` `62.92 → 14.10 ms`, `plan_02` `26.47 → 13.98 ms`, `cad_03` `19.77 → 12.50 ms`, `cad_01` `19.78 → 11.54 ms`, `plan_03` `21.42 → 10.90 ms` *(was `53.16 ms` in Phase 2.4)*, `fig_03` `10.05 → 8.34 ms`.
+- **Live Multi-Provider Agent Panel:** Still **`PENDING — Quota-Gated`** (`D-012`) until all 3 native providers (`antigravity`, `claudeAgent`, `codex`) return to `GREEN`.

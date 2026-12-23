@@ -503,8 +503,23 @@ def _build_benchmarks() -> dict[str, Any]:
     panel_v1 = _read_json(results_dir / "gate1_panel_summary.json")
     panel_canary_path = results_dir / "gate1_panel_v1_5_canary_summary.json"
     panel_canary_v150_path = results_dir / "gate1_panel_v1_5_0_canary_summary.json"
-    panel_v15 = _read_json(results_dir / "gate1_panel_v1_5_summary.json")
+    panel_v15_candidates = (
+        ("gate1_panel_v1_6_2_s8_flagship_summary.json", "v1.6.2 flagship"),
+        ("gate1_panel_v1_5_summary.json", "v1.5"),
+    )
+    panel_v15: dict[str, Any] | None = None
+    panel_v15_source = ""
+    panel_v15_label = "v1.5"
+    for fname, label in panel_v15_candidates:
+        candidate = _read_json(results_dir / fname)
+        if candidate is not None:
+            panel_v15 = candidate
+            panel_v15_source = fname
+            panel_v15_label = label
+            break
     canary_candidates = [
+        ("gate1_panel_v1_6_2_canary_summary.json", "v1.6.2 flagship canary"),
+        ("gate1_panel_v1_6_1_canary_summary.json", "v1.6.1 flagship canary"),
         ("gate1_panel_v1_5_4_canary_summary.json", "v1.5.4 flagship canary"),
         ("gate1_panel_v1_5_3_canary_summary.json", "v1.5.3 flagship canary"),
         ("gate1_panel_v1_5_2_canary_summary.json", "v1.5.2 flagship canary"),
@@ -617,6 +632,8 @@ def _build_benchmarks() -> dict[str, Any]:
         "gate1_live_panel_v1_5_fast_canary_label": fast_canary_label,
         "gate1_live_panel_v1_5_fast_canary_source": fast_canary_source,
         "gate1_live_panel_v1_5": panel_v15,
+        "gate1_live_panel_v1_5_source": panel_v15_source,
+        "gate1_live_panel_v1_5_label": panel_v15_label,
         "gate1_live_panel_v1_5_status": (
             "complete"
             if panel_v15
@@ -672,7 +689,7 @@ def _build_specimens() -> list[dict[str, Any]]:
             "src": "./assets/proofs/sculta-2d-layered-dag.png",
             "alt": "Light Sculta-2D microarchitecture diagram with four dashed stage zones: Front-End (Fetch, Decode, Rename), OoO Core (Issue Queue, Reorder Buffer, Arch Reg File), Execution Lanes (ALU, FPU, Load/Store), and Memory / Commit (Commit / Retire, L1D Cache), plus a Speculative window callout on the right. Twenty labeled arrows connect the stages, including parallel multi-lane buses, 1-to-3 fan-out, 3-to-1 reconvergence, and dashed forwarding and branch-flush feedback loops.",
             "caption": "Stress-test figure specimen compiled from a checked-in .pipe source using only relative constraints. Exercises distributed multi-lane port terminals, header-ink-aware Hanan A* routing, frame-border label avoidance, and feedback loops across four nested zones.",
-            "provenance": "scripts/specimens/04_layered_dag.pipe compiled by sculta-2d eval --strict with 0 errors and 12 CROSSING warnings (clean-light, 11.0 ms median CLI across 6 runs, 16 sidecar anchors). Passed the independent usvg/resvg SVG oracle (--pack figure, exit 0, data-*-stripped parity verified: 20 connectors, 17 crossings, minimum contrast 6.92:1).",
+            "provenance": "scripts/specimens/04_layered_dag.pipe compiled by sculta-2d eval --strict with 0 errors and 11 CROSSING warnings (clean-light, 14.0 ms median CLI across 6 runs, 16 sidecar anchors). Passed the independent usvg/resvg SVG oracle (--pack figure, exit 0, data-*-stripped parity verified: 20 connectors, 17 crossings, minimum contrast 6.92:1).",
         },
         {
             "id": "sculta-2d-arch-vpc",
@@ -683,7 +700,7 @@ def _build_specimens() -> list[dict[str, Any]]:
             "src": "./assets/proofs/sculta-2d-arch-vpc.png",
             "alt": "Dark Sculta-2D architecture diagram with three external actors (Edge Fleet, Ops Console, Partner API) connecting into five trust zones: Control Plane (Fleet API, Cert Authority, OTA Controller, Signed Bundle Registry), Regional Data Plane with two nested groups (Ingest & Scoring: MQTT/gRPC Gateway, Kafka Broker, Anomaly Scorer; State & Ledger: Command Queue, Timeseries DB, Primary Postgres), HSM Security Enclave (HSM Signing Service, WORM Audit Log), Observability (OTel Collector, Metrics TSDB), and DR Standby VPC (Replica Postgres, Standby API). Twenty-two labeled encrypted flows cross the zones, including TLS 1.3, mTLS, CSR sign, CDC, HSM sign, WORM audit, OTLP, WAL, and failover.",
             "caption": "Stress-test architecture specimen spanning 3 external actors, 5 trust zones, 2 nested service groups, HA replicas, encrypted stores, and 22 labeled flows. Validates encrypted cross-zone policy, cycle detection, distributed port terminals, and frame-safe edge-label placement.",
-            "provenance": "scripts/specimens/05_arch_vpc.pipe compiled by sculta-2d eval --strict with 0 errors, 15 CROSSING warnings, and 1 expected EVIDENCE_COMPLETENESS cycle warning (clean-dark, 14.7 ms median CLI, 26 sidecar anchors). Passed the independent usvg/resvg SVG oracle (--pack arch, exit 0, data-*-stripped parity verified: 22 connectors, 22 crossings, minimum contrast 9.85:1).",
+            "provenance": "scripts/specimens/05_arch_vpc.pipe compiled by sculta-2d eval --strict with 0 errors, 15 CROSSING warnings, and 1 expected EVIDENCE_COMPLETENESS cycle warning (clean-dark, 17.4 ms median CLI, 26 sidecar anchors). Passed the independent usvg/resvg SVG oracle (--pack arch, exit 0, data-*-stripped parity verified: 22 connectors, 22 crossings, minimum contrast 9.85:1).",
         },
         {
             "id": "sculta-2d-plan-apartment",
@@ -694,7 +711,7 @@ def _build_specimens() -> list[dict[str, Any]]:
             "src": "./assets/proofs/sculta-2d-plan-apartment.png",
             "alt": "Blueprint floor plan in meters wrapping around an empty recessed southwest courtyard. Nine spaces connect through two flush L-shaped corridors (Entry Foyer and Gallery Hall) with outward-swinging exterior exits: Tool / Darkroom Alcove, Maker Studio, Primary Bedroom, Walk-In Closet, En-Suite Bath, Living Room, and Open Kitchen / Dining. Fourteen fixtures, nine doors (including sliding, hinged in, in_right, and out), six windows, and twelve outward horizontal and vertical dimension strings are drawn cleanly around the perimeter.",
             "caption": "Stress-test floor-plan specimen featuring an asymmetric L-shaped footprint, recessed courtyard, 9 spaces, 14 fixtures, mixed sliding and hinged doors, 6 windows, and 12 outward horizontal and vertical dimension strings. Passes strict wall clearance, room-title occlusion, door-swing, and swept-path egress checks with zero warnings.",
-            "provenance": "scripts/specimens/06_plan_lab_suite.pipe compiled by sculta-2d eval --strict with 0 lint errors and 0 warnings (blueprint, meters, 10.3 ms median CLI, 23 sidecar anchors). Passed the independent usvg/resvg SVG oracle (--pack plan, exit 0, data-*-stripped parity verified: 9 rooms, 9 doors, minimum contrast 10.46:1).",
+            "provenance": "scripts/specimens/06_plan_lab_suite.pipe compiled by sculta-2d eval --strict with 0 lint errors and 0 warnings (blueprint, meters, 13.0 ms median CLI, 23 sidecar anchors). Passed the independent usvg/resvg SVG oracle (--pack plan, exit 0, data-*-stripped parity verified: 9 rooms, 9 doors, minimum contrast 10.46:1).",
         },
         {
             "id": "sculta-2d-cad-bracket-3d",
@@ -716,7 +733,7 @@ def _build_specimens() -> list[dict[str, Any]]:
             "src": "./assets/proofs/sculta-2d-wire-console.png",
             "alt": "Dark wireframe of a branching multi-device incident approval workflow. Left: Desktop / Incident workspace with a horizontal nav bar (Queue, Incidents, Approvals, Audit) and three panes (Queues, Search and filters, Incident inspector) showing primary, secondary, danger, and disabled button treatments, required-field asterisks, and form fields. Center: a dismissible Approval / Escalate INC-418 modal with a close X button, note field, Cancel approval, and Approve action. Right: branching arrows (Approval accepted, Conflicting update) lead to a Mobile / Pager confirmation screen and a Tablet / Conflict recovery screen with Reload decision and danger Discard draft buttons.",
             "caption": "Stress-test wireframe specimen spanning desktop, dismissible modal, mobile, and tablet frames with semantic button variants, disabled states, horizontal nav items, required markers, pane-grouped focus ordering, ≥44 px targets, and frame-clear branching flow_link labels.",
-            "provenance": "scripts/specimens/08_wire_console.pipe compiled by sculta-2d eval --strict with 0 lint errors and 0 warnings (clean-dark, px, 10.7 ms median CLI, 31 sidecar anchors). Passed the independent usvg/resvg SVG oracle (--pack wire --min-target-px 44, exit 0, unscoped with data-*-stripped parity verified, minimum contrast 6.97:1).",
+            "provenance": "scripts/specimens/08_wire_console.pipe compiled by sculta-2d eval --strict with 0 lint errors and 0 warnings (clean-dark, px, 11.5 ms median CLI, 31 sidecar anchors). Passed the independent usvg/resvg SVG oracle (--pack wire --min-target-px 44, exit 0, unscoped with data-*-stripped parity verified, minimum contrast 6.97:1).",
         },
     ]
 
@@ -728,10 +745,46 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
         s15_verdict = str(panel_v15.get("overall_gate1_status") or panel_v15.get("gate_status") or "COMPLETE")
         s15_status = "Built · GO" if s15_verdict == "GO" else "Built · Tuning"
         s15_state = "done" if s15_verdict == "GO" else "iterate"
-        s15_detail = (
-            f"Full 72-run v1.5 test finished ({s15_verdict}). All themes, layout helpers, "
-            "starter examples, and light/dark diagrams are built and verified."
-        )
+        p_label = str(benchmarks.get("gate1_live_panel_v1_5_label") or "v1.5")
+        sc = (panel_v15.get("tools") or {}).get("sculta-doc") or {}
+        ch = (panel_v15.get("tools") or {}).get("chrome-html") or {}
+        px = (panel_v15.get("tools") or {}).get("python-pptx") or {}
+        tok_red = panel_v15.get("completion_token_reduction") or {}
+        v_ok = sc.get("verified_passes")
+        v_runs = sc.get("runs")
+        v_to = sc.get("timed_out_runs")
+        sc_blind = sc.get("mean_blind_score")
+        ch_blind = ch.get("mean_blind_score")
+        vs_ch = tok_red.get("vs_chrome-html")
+        vs_px = tok_red.get("vs_python-pptx")
+        if (
+            _is_nonneg_int(v_ok)
+            and _is_nonneg_int(v_runs)
+            and _is_nonneg_int(v_to)
+            and _is_finite_number(sc_blind)
+            and _is_finite_number(ch_blind)
+            and _is_finite_number(vs_ch)
+            and _is_finite_number(vs_px)
+        ):
+            ch_pass = ch.get("verified_passes")
+            px_pass = px.get("verified_passes")
+            pass_cmp = (
+                f" vs {ch_pass}/{v_runs} Chrome and {px_pass}/{v_runs} PPTX"
+                if (_is_nonneg_int(ch_pass) and _is_nonneg_int(px_pass))
+                else ""
+            )
+            s15_detail = (
+                f"Full 72-run {p_label} stratified-8 test finished ({s15_verdict}; 48/48 non-author blind judgements, 0 errors): "
+                f"{v_ok}/{v_runs} verified pass ({v_to} timeouts){pass_cmp}, "
+                f"{float(vs_ch):.2f}× fewer tokens/pass than Chrome ({float(vs_px):.2f}× vs PPTX), "
+                f"blind visual {float(sc_blind):.2f}/5 vs {float(ch_blind):.2f}/5 Chrome. "
+                "Stage 1.6 Tufte polish is shipped (67/67 tests, 595 MCP tokens)."
+            )
+        else:
+            s15_detail = (
+                f"Full 72-run {p_label} test finished ({s15_verdict}). All themes, layout helpers, "
+                "starter examples, and light/dark diagrams are built and verified."
+            )
     elif panel_canary:
         c_status = str(panel_canary.get("overall_gate1_status") or panel_canary.get("gate_status") or "COMPLETE")
         s15_status = "Built · GO" if c_status == "GO" else "Built · Provisional"
