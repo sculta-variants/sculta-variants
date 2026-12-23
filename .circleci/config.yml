@@ -100,14 +100,13 @@ jobs:
             (cd sculta-2d && cargo clippy --locked --workspace --target wasm32-unknown-unknown --no-default-features -- -D warnings)
 
       - run:
-          name: Run tests (sculta-core, sculta-doc & sculta-2d)
+          name: Run tests with Smarter Testing (sculta-core, sculta-doc & sculta-2d)
           command: |
             set -euo pipefail
-            (cd sculta-core && cargo test --locked --workspace)
-            (cd sculta-core && cargo test --locked --workspace --no-default-features)
-            (cd sculta-doc && cargo test --locked)
-            (cd sculta-2d && cargo test --locked --workspace)
-            (cd sculta-2d && cargo test --locked --workspace --no-default-features)
+            which circleci
+            circleci version
+            SCULTA_TESTSUITE_PATH="$PATH" DO_NOT_TRACK=1 CIRCLE_NO_TELEMETRY=1 \
+              circleci testsuite run "rust-submodules"
 
       - run:
           name: Verify Sculta-2D -> Sculta-Doc handoff (check-handoff)
