@@ -290,16 +290,23 @@ def _assert_pass_with_sanitized_paths(tc: unittest.TestCase, benchmarks: dict) -
         g2["summary"]["tool_versions"]["graphviz_dot_resolved_font"],
     )
 
+    tc.assertIsNotNone(g2["slowest_task"])
+    tc.assertIsInstance(g2["slowest_task"]["id"], str)
+    tc.assertGreater(g2["slowest_task"]["warm_p50_ms"], 0.0)
+
     stage2 = _stage_by_id(ssd._build_stages(benchmarks), "stage-2")
     tc.assertIn("PASS", stage2["status"])
     tc.assertIn("Panel Pending", stage2["status"])
-    tc.assertIn("D-012", stage2["detail"])
-    tc.assertIn("2026-12-22T04:46:41Z", stage2["detail"])
+    tc.assertIn("Dec 22, 2026", stage2["detail"])
+    tc.assertIn("quota", stage2["detail"])
+    tc.assertNotIn("D-012", stage2["detail"])
+    tc.assertRegex(stage2["detail"], r"\d+\.\d+×–\d+\.\d+×")
 
     var2d = _variant_by_id(ssd._build_variants(benchmarks), "sculta-2d")
     tc.assertIn("PASS", var2d["status"])
     tc.assertIn("PENDING — Quota-Gated", var2d["in_progress_note"])
-    tc.assertIn("D-012", var2d["in_progress_note"])
+    tc.assertIn("Dec 22, 2026", var2d["in_progress_note"])
+    tc.assertNotIn("D-012", var2d["in_progress_note"])
 
 
 class TestSyncSiteDataGate2(unittest.TestCase):
@@ -739,10 +746,12 @@ class TestSyncSiteDataGate2(unittest.TestCase):
             self.assertIsNone(reloaded["benchmarks"]["gate2_systems"])
             stage2 = _stage_by_id(reloaded["stages"], "stage-2")
             self.assertNotIn("PASS", stage2["status"])
-            self.assertIn("D-012", stage2["detail"])
+            self.assertIn("Dec 22, 2026", stage2["detail"])
+            self.assertIn("quota", stage2["detail"])
             var2d = _variant_by_id(reloaded["variants"], "sculta-2d")
             self.assertNotIn("PASS", var2d["status"])
-            self.assertIn("D-012", var2d["in_progress_note"])
+            self.assertIn("Dec 22, 2026", var2d["in_progress_note"])
+            self.assertIn("quota", var2d["in_progress_note"])
 
     def test_absent_report_uses_non_passing_fallback_and_keeps_deferral(self) -> None:
         with _patch_gate2_report(None):
@@ -757,14 +766,16 @@ class TestSyncSiteDataGate2(unittest.TestCase):
         stage2 = _stage_by_id(ssd._build_stages(benchmarks), "stage-2")
         self.assertNotIn("PASS", stage2["status"])
         self.assertNotIn("PASS", stage2["detail"])
-        self.assertIn("D-012", stage2["detail"])
+        self.assertIn("Dec 22, 2026", stage2["detail"])
+        self.assertIn("quota", stage2["detail"])
 
         var2d = _variant_by_id(ssd._build_variants(benchmarks), "sculta-2d")
         self.assertNotIn("PASS", var2d["status"])
         self.assertNotIn("PASS", var2d["in_progress_note"])
         self.assertNotIn("PASS", var2d["summary"])
         self.assertNotIn("PASS", var2d["gate_threshold"])
-        self.assertIn("D-012", var2d["in_progress_note"])
+        self.assertIn("Dec 22, 2026", var2d["in_progress_note"])
+        self.assertIn("quota", var2d["in_progress_note"])
 
     def test_gate1_v171_full_72_run_summary_iterate_and_go(self) -> None:
         base_summary = {
@@ -820,6 +831,7 @@ class TestSyncSiteDataGate2(unittest.TestCase):
         go_summary["tools"]["python-pptx"]["mean_oracle_gated_blind_score"] = 0.82
         with mock.patch.object(ssd, "_read_json", side_effect=make_reader(go_summary)):
             go_benchmarks = ssd._build_benchmarks()
+        self.assertIn("48 Headless Chrome", go_benchmarks["gate1_live_panel_v1_5_reuse_note"])
         go_stages = ssd._build_stages(go_benchmarks)
         go_s1 = _stage_by_id(go_stages, "stage-1")
         go_s15 = _stage_by_id(go_stages, "stage-1-5")

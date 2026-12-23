@@ -24,6 +24,7 @@ GATE2_LIVE_PANEL_DEFERRAL: dict[str, str] = {
     "status": "PENDING — Quota-Gated",
     "decision_id": "D-012",
     "snapshot_utc": "2026-12-22T04:46:41Z",
+    "display_note": "deferred Dec 22, 2026 pending provider quota reset",
     "reason": "antigravity Gemini pool YELLOW (34% weekly left, -10.9% pace); 3P pool RED [EXHAUSTED]",
     "runbook_url": f"{ORG_URL}/sculta-bench/blob/main/GATE2_CERTIFICATION.md",
 }
@@ -424,6 +425,29 @@ def _build_gate2_systems(gate2_report: dict[str, Any] | None, path_label: str) -
             }
         )
 
+    slowest_task: dict[str, Any] | None = None
+    for t in g2_tasks:
+        tid = t.get("id")
+        sc = t.get("sculta_2d")
+        if not isinstance(tid, str) or not tid.strip() or not isinstance(sc, dict):
+            continue
+        raw_p50 = sc.get("warm_p50_ms")
+        if _is_finite_number(raw_p50):
+            task_p50 = float(raw_p50)
+        else:
+            samples = [float(x) for x in (sc.get("warm_samples_ms") or [])]
+            nr_val = _nr_p50(samples)
+            if nr_val is None:
+                continue
+            task_p50 = float(nr_val)
+        if slowest_task is None or task_p50 > slowest_task["warm_p50_ms"]:
+            slowest_task = {
+                "id": tid,
+                "pack": str(t.get("pack") or ""),
+                "theme": str(t.get("theme") or ""),
+                "warm_p50_ms": round(task_p50, 2),
+            }
+
     systems_gate_status = _evaluate_gate2_systems_status(gate2_report, g2s)
     safe_env = {k: v for k, v in (environment or {}).items() if k not in _ENVIRONMENT_DROP_KEYS}
 
@@ -435,6 +459,7 @@ def _build_gate2_systems(gate2_report: dict[str, Any] | None, path_label: str) -
         "live_agent_panel_deferral": dict(GATE2_LIVE_PANEL_DEFERRAL),
         "tool_versions": tool_versions or {},
         "environment": safe_env,
+        "slowest_task": slowest_task,
         "summary": g2s,
         "per_pack": per_pack,
     }
@@ -629,12 +654,27 @@ def _build_benchmarks() -> dict[str, Any]:
         "gate1_live_panel_v1_5_canary": panel_canary,
         "gate1_live_panel_v1_5_canary_label": canary_label,
         "gate1_live_panel_v1_5_canary_source": canary_source,
+        "gate1_live_panel_v1_5_canary_reuse_note": (
+            "18 Headless Chrome and python-pptx runs reused from locked v1.5.1 flagship baselines"
+            if panel_canary
+            else ""
+        ),
         "gate1_live_panel_v1_5_fast_canary": panel_fast_canary,
         "gate1_live_panel_v1_5_fast_canary_label": fast_canary_label,
         "gate1_live_panel_v1_5_fast_canary_source": fast_canary_source,
+        "gate1_live_panel_v1_5_fast_canary_reuse_note": (
+            "18 Headless Chrome and python-pptx runs reused from locked v1.5.2 fast baselines"
+            if panel_fast_canary
+            else ""
+        ),
         "gate1_live_panel_v1_5": panel_v15,
         "gate1_live_panel_v1_5_source": panel_v15_source,
         "gate1_live_panel_v1_5_label": panel_v15_label,
+        "gate1_live_panel_v1_5_reuse_note": (
+            "48 Headless Chrome and python-pptx runs reused from locked v1.6.2 flagship baselines"
+            if panel_v15_source == "gate1_panel_v1_7_1_s8_flagship_summary.json"
+            else ""
+        ),
         "gate1_live_panel_v1_5_status": (
             "complete"
             if panel_v15
@@ -652,12 +692,12 @@ def _build_specimens() -> list[dict[str, Any]]:
             "id": "agent-chart-slide",
             "tag": "SPECIMEN 01 · SCULTA-DOC · 16:9 TUFTE ANALYTICS",
             "title": "Tufte Analytics Slide",
-            "badge": "1 page · 0 lint · PDF oracle PASS",
+            "badge": "1 page · 0 lint · PDF verifier PASS",
             "badge_tone": "done",
             "src": "./assets/proofs/agent-chart-slide.png",
             "alt": "16:9 light slide for a fictional freight company titled On-time delivery up 4.1 pts as hub dwell narrows. Left: a dark hero KPI card (96.4% on-time, 48.2k of 50.0k loads) and three Tufte KPI cards with sparklines (3.2 h median hub dwell, 0.42% damage claims, $1.84 cost per mile) above a warning callout. Middle: a dot-interval chart of hub dwell with 95% confidence intervals and a 4-hour reference rule, above a bar chart of late loads by cause. Right: a slopegraph of on-time percentage by lane from routing model v1.0 to v1.6, above 2-by-2 small multiples of Q2 versus Q3 loads on a shared scale.",
-            "caption": "Deterministic showcase specimen with synthetic sample data, rendered from a checked-in source. Four KPI cards (1 hero, 3 Tufte with sparklines, deltas, and a denominator), a dot-interval with 95% CIs and a reference rule, a Tufte bar chart, a v1.0 → v1.6 slopegraph, and 2×2 small multiples on one 16:9 page.",
-            "provenance": "scripts/specimens/01_chart_slide.typ compiled by sculta-doc eval --strict --expected-pages 1 (slate-light) with 0 lint errors and 0 warnings, including WCAG AA contrast lints. Passed the independent Poppler PDF oracle (exit 0: exact page count, required terms, pixel contrast). Showcase specimen, not a live agent canary output.",
+            "caption": "Four KPI cards, a 95% CI dot-interval chart, a zero-based bar chart, a slopegraph, and 2×2 small multiples packed onto one 16:9 slide using synthetic freight data.",
+            "provenance": "Checked-in showcase fixture (not an unedited AI agent run). Compiled from scripts/specimens/01_chart_slide.typ with sculta-doc eval --strict --expected-pages 1 (slate-light theme): 0 errors, 0 warnings, all text passes WCAG AA contrast. Verified by the external Poppler PDF checker (exit 0: exact page count, required text, pixel contrast).",
         },
         {
             "id": "agent-rfc-brief",
@@ -667,8 +707,8 @@ def _build_specimens() -> list[dict[str, Any]]:
             "badge_tone": "done",
             "src": "./assets/proofs/agent-rfc-brief.png",
             "alt": "Two Letter pages side by side. Page 1: an RFC header titled Sculta-2D to Sculta-Doc sidecar handoff, a Decision callout, an embedded Sculta-2D diagram of Producer, Handoff, and Consumer zones (Pipe Source, Strict Export, SVG, Sidecar, figure-ref, Letter PDF), and a pack-verification table listing figure (OoO CPU), arch (Fleet + HSM), plan (Courtyard Loft), cad2d (Valve Manifold), and wire (Approval Flow) specimens with anchor counts, oracle exit codes, median CLI times, run sparklines, and PASS badges. Page 2: an embedded Sculta-2D CAD drawing of the bracket elevation imported from 3D with 50.0 and 100.0 dimensions, an Option B versus Option A comparison, a four-step timeline, and a dark sign-off callout.",
-            "caption": "A live cross-tool sidecar handoff brief. Two Sculta-2D SVGs exported in the same build are embedded with #figure-ref, which re-verifies each .sculta-meta.json sidecar at compile time. The verification table is generated from that build's real oracle verdicts, sidecar anchor counts, and CLI wall-clock timings.",
-            "provenance": "Built by scripts/specimens/render_specimens.py: 02a_handoff_flow.pipe (figure pack) and 02b_bracket_detail.pipe (cad2d, imported 3D sculta projection) exported with sidecars and passed the independent SVG oracle (exit 0); 02_rfc_brief.typ then compiled strictly to exactly 2 Letter pages (editorial-light, 0 errors, 0 warnings) and passed the Poppler PDF oracle (exit 0). Deterministic showcase specimen, not a live agent canary output.",
+            "caption": "Two Sculta-2D SVGs exported in the same build are embedded with #figure-ref, re-checking each .sculta-meta.json sidecar at compile time alongside live build timings.",
+            "provenance": "Checked-in showcase fixture (not an unedited AI agent run). scripts/specimens/render_specimens.py exported 02a_handoff_flow.pipe (figure pack) and 02b_bracket_detail.pipe (cad2d pack with imported 3D sculta projection) plus sidecars; both passed the external SVG verifier (exit 0). 02_rfc_brief.typ compiled strictly to 2 Letter pages (editorial-light, 0 errors, 0 warnings) and passed the external Poppler PDF checker (exit 0).",
         },
         {
             "id": "dark-kpi-dashboard",
@@ -678,63 +718,63 @@ def _build_specimens() -> list[dict[str, Any]]:
             "badge_tone": "done",
             "src": "./assets/proofs/dark-kpi-dashboard.png",
             "alt": "Dark 16:9 command sheet for a fictional platform titled v4.2 rollout holds: 5 of 6 services inside SLO. Four KPI cards with sparklines (99.94% availability, 212 ms p99 latency, 71% error budget left, 14 deploys) above a Gate: PROCEED to 50% callout; 2-by-2 small multiples of requests per second by region on a shared scale above a p99 latency dot-interval chart against a 250 ms SLA reference; a six-service SLO table with trend sparklines and PASS, HOLD, and WATCH badges above an error-budget bar chart.",
-            "caption": "Deterministic showcase specimen with synthetic data for a fictional platform: four dark KPI cards with sparklines, a release-gate callout, 2×2 small multiples, a p99 dot-interval against a 250 ms SLA line, a 6-service SLO table with sparklines and status badges, and an error-budget chart.",
-            "provenance": "scripts/specimens/03_dark_kpi_dashboard.typ compiled by sculta-doc eval --strict --expected-pages 1 (midnight-dark) with 0 lint errors and 0 warnings; every text span passed the WCAG 2.1 AA contrast lint. Passed the independent Poppler PDF oracle with pixel contrast checks (exit 0). Showcase specimen, not a live agent canary output.",
+            "caption": "A midnight-dark status sheet pairing four KPI sparkline cards, regional small multiples, a p99 SLA dot-interval chart, and a six-service SLO table with zero contrast violations.",
+            "provenance": "Checked-in showcase fixture (not an unedited AI agent run). Compiled from scripts/specimens/03_dark_kpi_dashboard.typ with sculta-doc eval --strict --expected-pages 1 (midnight-dark theme): 0 errors, 0 warnings, all text spans pass WCAG 2.1 AA contrast. Verified by the external Poppler PDF checker with pixel contrast checks (exit 0).",
         },
         {
             "id": "sculta-2d-layered-dag",
             "tag": "SPECIMEN 04 · SCULTA-2D · FIGURE PACK",
             "title": "Out-of-Order Superscalar CPU Microarchitecture",
-            "badge": "16 anchors · 20 edges · SVG oracle PASS",
+            "badge": "16 anchors · 20 edges · SVG verifier PASS",
             "badge_tone": "done",
             "src": "./assets/proofs/sculta-2d-layered-dag.png",
             "alt": "Light Sculta-2D microarchitecture diagram with four dashed stage zones: Front-End (Fetch, Decode, Rename), OoO Core (Issue Queue, Reorder Buffer, Arch Reg File), Execution Lanes (ALU, FPU, Load/Store), and Memory / Commit (Commit / Retire, L1D Cache), plus a Speculative window callout on the right. Twenty labeled arrows connect the stages, including parallel multi-lane buses, 1-to-3 fan-out, 3-to-1 reconvergence, and dashed forwarding and branch-flush feedback loops.",
-            "caption": "Stress-test figure specimen compiled from a checked-in .pipe source using only relative constraints. Exercises distributed multi-lane port terminals, header-ink-aware Hanan A* routing, frame-border label avoidance, and feedback loops across four nested zones.",
-            "provenance": "scripts/specimens/04_layered_dag.pipe compiled by sculta-2d eval --strict with 0 errors and 11 CROSSING warnings (clean-light, 14.0 ms median CLI across 6 runs, 16 sidecar anchors). Passed the independent usvg/resvg SVG oracle (--pack figure, exit 0, data-*-stripped parity verified: 20 connectors, 17 crossings, minimum contrast 6.92:1).",
+            "caption": "Four nested CPU pipeline zones connected by 20 labeled arrows, multi-lane buses, and feedback loops. Placed purely from relative constraints with automatic obstacle-avoiding routes.",
+            "provenance": "Checked-in showcase fixture (not an unedited AI agent run). Compiled from scripts/specimens/04_layered_dag.pipe with sculta-2d eval --strict (clean-light, 14.0 ms median CLI across 6 runs, 16 sidecar anchors): 0 errors and 11 crossing warnings. Passed the external usvg/resvg SVG verifier even after stripping Sculta metadata (20 connectors, 17 crossings, minimum contrast 6.92:1).",
         },
         {
             "id": "sculta-2d-arch-vpc",
             "tag": "SPECIMEN 05 · SCULTA-2D · ARCH PACK",
             "title": "Multi-Plane Fleet Control, Data & HSM Security",
-            "badge": "26 anchors · 22 encrypted flows · SVG PASS",
+            "badge": "26 anchors · 22 flows · SVG verifier PASS",
             "badge_tone": "done",
             "src": "./assets/proofs/sculta-2d-arch-vpc.png",
             "alt": "Dark Sculta-2D architecture diagram with three external actors (Edge Fleet, Ops Console, Partner API) connecting into five trust zones: Control Plane (Fleet API, Cert Authority, OTA Controller, Signed Bundle Registry), Regional Data Plane with two nested groups (Ingest & Scoring: MQTT/gRPC Gateway, Kafka Broker, Anomaly Scorer; State & Ledger: Command Queue, Timeseries DB, Primary Postgres), HSM Security Enclave (HSM Signing Service, WORM Audit Log), Observability (OTel Collector, Metrics TSDB), and DR Standby VPC (Replica Postgres, Standby API). Twenty-two labeled encrypted flows cross the zones, including TLS 1.3, mTLS, CSR sign, CDC, HSM sign, WORM audit, OTLP, WAL, and failover.",
-            "caption": "Stress-test architecture specimen spanning 3 external actors, 5 trust zones, 2 nested service groups, HA replicas, encrypted stores, and 22 labeled flows. Validates encrypted cross-zone policy, cycle detection, distributed port terminals, and frame-safe edge-label placement.",
-            "provenance": "scripts/specimens/05_arch_vpc.pipe compiled by sculta-2d eval --strict with 0 errors, 15 CROSSING warnings, and 1 expected EVIDENCE_COMPLETENESS cycle warning (clean-dark, 17.4 ms median CLI, 26 sidecar anchors). Passed the independent usvg/resvg SVG oracle (--pack arch, exit 0, data-*-stripped parity verified: 22 connectors, 22 crossings, minimum contrast 9.85:1).",
+            "caption": "Three external actors, five trust zones, two nested service groups, and 22 encrypted flows. Exercises cross-zone encryption checks, cycle detection, and frame-safe edge labels.",
+            "provenance": "Checked-in showcase fixture (not an unedited AI agent run). Compiled from scripts/specimens/05_arch_vpc.pipe with sculta-2d eval --strict (clean-dark, 17.4 ms median CLI, 26 sidecar anchors): 0 errors, 15 crossing warnings, and 1 expected cycle warning. Passed the external usvg/resvg SVG verifier even after stripping Sculta metadata (22 connectors, 22 crossings, minimum contrast 9.85:1).",
         },
         {
             "id": "sculta-2d-plan-apartment",
             "tag": "SPECIMEN 06 · SCULTA-2D · PLAN PACK",
             "title": "Asymmetric L-Shaped Courtyard Maker Loft",
-            "badge": "9 spaces · 0 lint · egress BFS PASS",
+            "badge": "9 spaces · 0 lint · egress PASS",
             "badge_tone": "done",
             "src": "./assets/proofs/sculta-2d-plan-apartment.png",
             "alt": "Blueprint floor plan in meters wrapping around an empty recessed southwest courtyard. Nine spaces connect through two flush L-shaped corridors (Entry Foyer and Gallery Hall) with outward-swinging exterior exits: Tool / Darkroom Alcove, Maker Studio, Primary Bedroom, Walk-In Closet, En-Suite Bath, Living Room, and Open Kitchen / Dining. Fourteen fixtures, nine doors (including sliding, hinged in, in_right, and out), six windows, and twelve outward horizontal and vertical dimension strings are drawn cleanly around the perimeter.",
-            "caption": "Stress-test floor-plan specimen featuring an asymmetric L-shaped footprint, recessed courtyard, 9 spaces, 14 fixtures, mixed sliding and hinged doors, 6 windows, and 12 outward horizontal and vertical dimension strings. Passes strict wall clearance, room-title occlusion, door-swing, and swept-path egress checks with zero warnings.",
-            "provenance": "scripts/specimens/06_plan_lab_suite.pipe compiled by sculta-2d eval --strict with 0 lint errors and 0 warnings (blueprint, meters, 13.0 ms median CLI, 23 sidecar anchors). Passed the independent usvg/resvg SVG oracle (--pack plan, exit 0, data-*-stripped parity verified: 9 rooms, 9 doors, minimum contrast 10.46:1).",
+            "caption": "An L-shaped floor plan with a recessed courtyard, 9 rooms, 14 fixtures, 9 mixed doors, and 12 dimension strings. Clears wall-clearance, door-swing, and exit-path checks with zero warnings.",
+            "provenance": "Checked-in showcase fixture (not an unedited AI agent run). Compiled from scripts/specimens/06_plan_lab_suite.pipe with sculta-2d eval --strict (blueprint theme, meters, 13.0 ms median CLI, 23 sidecar anchors): 0 errors and 0 warnings. Passed the external usvg/resvg SVG verifier even after stripping Sculta metadata (9 rooms, 9 doors, minimum contrast 10.46:1).",
         },
         {
             "id": "sculta-2d-cad-bracket-3d",
             "tag": "SPECIMEN 07 · SCULTA-2D · CAD2D + 3D BRIDGE",
             "title": "Non-Convex Valve Manifold & Dual 3D Views",
-            "badge": "14 dims · DXF AC1024 · 2 oracles PASS",
+            "badge": "14 dims · DXF R2010 · 2 verifiers PASS",
             "badge_tone": "done",
             "src": "./assets/proofs/sculta-2d-cad-bracket-3d.png",
             "alt": "Blueprint A3 CAD sheet in millimeters. Upper left: a 10-vertex non-convex machined manifold profile with five convex and re-entrant fillets, ANSI31 hatching, four circular bores with centerlines, and a composite obround SLOT cutout clear of hatch lines, dimensioned 148, 92, 94, 37, 33, 94.6 diagonal, R9, R6.5, R6, and R5 mm. Lower left: a cross-hatched stepped insert section with a bore dimensioned R7 mm. Right: imported plan (148 mm) and elevation (41 mm) orthographic projections generated from a 3D sculta manifold model.",
-            "caption": "Stress-test mechanical CAD sheet combining a filleted non-convex profile, degree-2 composite cutout subtraction, exact analytic arc/line scanline hatching, a cross-hatched stepped insert, 14 oriented dimensions, and two sandboxed import_proj() views from a real 3D sculta manifold.",
-            "provenance": "scripts/specimens/07_cad_bracket_3d.pipe (with assets/manifold.sculta, manifold_plan.svg, and manifold_elevation.svg) compiled by sculta-2d eval --strict with 0 lint errors and 0 warnings (blueprint, A3 1:1 mm, 8.9 ms median CLI). Passed both the independent usvg/resvg SVG oracle (--pack cad2d, exit 0, data-*-stripped parity verified, contrast 12.63:1) and ezdxf DXF oracle (exit 0: AC1024, $INSUNITS 4, 8 closed contours, 0 dangling endpoints, 14 DIMENSION entities incl. 148, 94, 94.641429, and 41 mm, 0/0 audit and round-trip audit).",
+            "caption": "A filleted non-convex manifold profile with bore cutouts, cross-hatching, 14 dimensions, and two imported orthographic projections from a 3D sculta model.",
+            "provenance": "Checked-in showcase fixture (not an unedited AI agent run). Compiled from scripts/specimens/07_cad_bracket_3d.pipe (plus manifold 3D projection SVGs) with sculta-2d eval --strict (blueprint, A3 1:1 mm, 8.9 ms median CLI): 0 errors and 0 warnings. Passed both the external usvg/resvg SVG verifier (even after stripping Sculta metadata; contrast 12.63:1) and the ezdxf DXF verifier (R2010 AC1024, millimeters, 8 closed contours, 0 open endpoints, 14 dimensions, clean reload audit).",
         },
         {
             "id": "sculta-2d-wire-console",
             "tag": "SPECIMEN 08 · SCULTA-2D · WIRE PACK",
             "title": "Branching Multi-Device Incident Approval Flow",
-            "badge": "31 anchors · ≥44 px · 0 lint · SVG PASS",
+            "badge": "31 anchors · ≥44 px · SVG verifier PASS",
             "badge_tone": "done",
             "src": "./assets/proofs/sculta-2d-wire-console.png",
             "alt": "Dark wireframe of a branching multi-device incident approval workflow. Left: Desktop / Incident workspace with a horizontal nav bar (Queue, Incidents, Approvals, Audit) and three panes (Queues, Search and filters, Incident inspector) showing primary, secondary, danger, and disabled button treatments, required-field asterisks, and form fields. Center: a dismissible Approval / Escalate INC-418 modal with a close X button, note field, Cancel approval, and Approve action. Right: branching arrows (Approval accepted, Conflicting update) lead to a Mobile / Pager confirmation screen and a Tablet / Conflict recovery screen with Reload decision and danger Discard draft buttons.",
-            "caption": "Stress-test wireframe specimen spanning desktop, dismissible modal, mobile, and tablet frames with semantic button variants, disabled states, horizontal nav items, required markers, pane-grouped focus ordering, ≥44 px targets, and frame-clear branching flow_link labels.",
-            "provenance": "scripts/specimens/08_wire_console.pipe compiled by sculta-2d eval --strict with 0 lint errors and 0 warnings (clean-dark, px, 11.5 ms median CLI, 31 sidecar anchors). Passed the independent usvg/resvg SVG oracle (--pack wire --min-target-px 44, exit 0, unscoped with data-*-stripped parity verified, minimum contrast 6.97:1).",
+            "caption": "Desktop, modal, mobile, and tablet wireframes linked by branching flow arrows. Checks button variants, required-field markers, pane focus order, and ≥44 px touch targets.",
+            "provenance": "Checked-in showcase fixture (not an unedited AI agent run). Compiled from scripts/specimens/08_wire_console.pipe with sculta-2d eval --strict (clean-dark, px, 11.5 ms median CLI, 31 sidecar anchors): 0 errors and 0 warnings. Passed the external usvg/resvg SVG verifier at ≥44 px targets even after stripping Sculta metadata (minimum contrast 6.97:1).",
         },
     ]
 
@@ -776,25 +816,27 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
             ch_pass = ch.get("verified_passes")
             px_pass = px.get("verified_passes")
             pass_cmp = (
-                f" vs {ch_pass}/{v_runs} Chrome and {px_pass}/{v_runs} PPTX"
+                f" vs {ch_pass}/{v_runs} Headless Chrome and {px_pass}/{v_runs} python-pptx"
                 if (_is_nonneg_int(ch_pass) and _is_nonneg_int(px_pass))
                 else ""
             )
             if _is_finite_number(sc_og) and _is_finite_number(ch_og):
                 visual_clause = (
-                    f"oracle-gated visual {float(sc_og):.2f}/5 vs {float(ch_og):.2f}/5 Chrome "
-                    f"(v2 Gate 1 scoring; raw unconditional {float(sc_blind):.2f}/5 vs {float(ch_blind):.2f}/5)"
+                    f"visual quality (failed/timed-out runs score 0, v2 Gate 1) {float(sc_og):.2f}/5 vs {float(ch_og):.2f}/5 Headless Chrome "
+                    f"(raw {float(sc_blind):.2f}/5 vs {float(ch_blind):.2f}/5)"
                 )
             else:
                 visual_clause = (
-                    f"blind visual {float(sc_blind):.2f}/5 vs {float(ch_blind):.2f}/5 Chrome"
+                    f"blind visual {float(sc_blind):.2f}/5 vs {float(ch_blind):.2f}/5 Headless Chrome"
                 )
+            reuse_note = str(benchmarks.get("gate1_live_panel_v1_5_reuse_note") or "")
+            reuse_clause = f" ({reuse_note})" if reuse_note else ""
             s15_detail = (
-                f"Full 72-run {p_label} stratified-8 test finished ({s15_verdict}; 48/48 non-author blind judgements, 0 errors): "
+                f"72-run {p_label} test finished ({s15_verdict}; 48/48 non-author blind judgements, 0 errors){reuse_clause}: "
                 f"{v_ok}/{v_runs} verified pass ({v_to} timeouts){pass_cmp}, "
-                f"{float(vs_ch):.2f}× fewer tokens/pass than Chrome ({float(vs_px):.2f}× vs PPTX), "
+                f"{float(vs_ch):.2f}× fewer tokens/pass than Headless Chrome ({float(vs_px):.2f}× vs python-pptx), "
                 f"{visual_clause}. "
-                "Stage 1.6 Tufte visuals and Stage 1.7.1 executive craft polish are shipped (87/87 tests, 595 MCP tokens)."
+                "Tufte micro-visuals and executive craft helpers shipped (87/87 tests, 595 MCP tokens)."
             )
         else:
             s15_detail = (
@@ -875,8 +917,8 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
     g2 = benchmarks.get("gate2_systems")
     g2_def = benchmarks.get("gate2_live_panel_deferral") or GATE2_LIVE_PANEL_DEFERRAL
     g2_def_note = (
-        f"Live Multi-Provider Agent Panel is {g2_def.get('status', 'PENDING — Quota-Gated')} "
-        f"({g2_def.get('decision_id', 'D-012')}, {g2_def.get('snapshot_utc', '2026-12-22T04:46:41Z')})."
+        f"Live multi-provider agent panel is pending "
+        f"({g2_def.get('display_note', 'deferred pending provider quota reset')})."
     )
     g2_status = g2.get("systems_gate_status") if isinstance(g2, dict) else None
     g2_summary = (g2.get("summary") or {}) if isinstance(g2, dict) else {}
@@ -905,7 +947,7 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
         if _is_finite_number(g2_ratios.get(k))
     ]
     speedup_clause = (
-        f", {min(speedup_vals):.2f}x–{max(speedup_vals):.2f}x matched warm speedups"
+        f", {min(speedup_vals):.2f}×–{max(speedup_vals):.2f}× matched warm speedups"
         if speedup_vals
         else ""
     )
@@ -913,43 +955,38 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
         s2_status = "Systems PASS · Panel Pending"
         s2_state = "active"
         s2_detail = (
-            "Phases 2.1–2.4 built and verified: Sub-Turing Sculta-Pipe v0.2 parser, QuickXplain solver, "
-            "Hanan A* router with bus bundling, Sugiyama seeder, rstar labeler, all 5 domain packs "
-            "(figure, arch, plan, cad2d, wire), R2010 AC1024 DXF export, 515-token MCP server, and "
-            f"live Sculta-Doc handoff. Gate 2 Systems Benchmark PASS ({g2_oracle}/{g2_total} SVG, "
-            f"{g2_dxf}/{g2_dxf_total} DXF, {g2_sidecar}/{g2_total} sidecars, "
-            f"{g2_defect_txt} structural defects, {g2_warm_txt} warm p50{speedup_clause}). "
+            "All 5 domain packs (figure, arch, plan, cad2d, wire), R2010 DXF export, automatic layout/routing, "
+            "compact 515-token MCP server, and live Sculta-Doc handoff are built and verified. "
+            f"Gate 2 systems benchmark PASS ({g2_oracle}/{g2_total} SVG, {g2_dxf}/{g2_dxf_total} DXF, "
+            f"{g2_sidecar}/{g2_total} sidecars, {g2_defect_txt} structural defects, {g2_warm_txt} warm p50{speedup_clause}). "
             f"{g2_def_note}"
         )
     elif g2_status == "FAIL":
         s2_status = "Systems FAIL · Panel Pending"
         s2_state = "iterate"
         s2_detail = (
-            "Phases 2.1–2.4 built: Sub-Turing Sculta-Pipe v0.2 parser, QuickXplain solver, "
-            "Hanan A* router with bus bundling, Sugiyama seeder, rstar labeler, all 5 domain packs, "
-            f"R2010 AC1024 DXF export, and MCP server. Gate 2 Systems Benchmark FAIL ({g2_oracle}/{g2_total} SVG, "
-            f"{g2_dxf}/{g2_dxf_total} DXF, {g2_sidecar}/{g2_total} sidecars, "
-            f"{g2_defect_txt} structural defects, {g2_warm_txt} warm p50). "
+            "All 5 domain packs (figure, arch, plan, cad2d, wire), R2010 DXF export, automatic layout/routing, "
+            "and MCP server are built. "
+            f"Gate 2 systems benchmark FAIL ({g2_oracle}/{g2_total} SVG, {g2_dxf}/{g2_dxf_total} DXF, "
+            f"{g2_sidecar}/{g2_total} sidecars, {g2_defect_txt} structural defects, {g2_warm_txt} warm p50). "
             f"{g2_def_note}"
         )
     elif g2_status == "INCOMPLETE":
         s2_status = "Systems Incomplete · Panel Pending"
         s2_state = "active"
         s2_detail = (
-            "Phases 2.1–2.4 built: Sub-Turing Sculta-Pipe v0.2 parser, QuickXplain solver, "
-            "Hanan A* router with bus bundling, Sugiyama seeder, rstar labeler, all 5 domain packs, "
-            f"R2010 AC1024 DXF export, and MCP server. Gate 2 Systems Benchmark INCOMPLETE "
-            f"(tasks_total={g2_total if g2_total is not None else 'missing'}, {g2_warm_txt} warm p50). "
-            f"{g2_def_note}"
+            "All 5 domain packs (figure, arch, plan, cad2d, wire), R2010 DXF export, automatic layout/routing, "
+            "and MCP server are built. "
+            f"Gate 2 systems benchmark INCOMPLETE (tasks_total={g2_total if g2_total is not None else 'missing'}, "
+            f"{g2_warm_txt} warm p50). {g2_def_note}"
         )
     else:
         s2_status = "Built · Report Unavailable"
         s2_state = "active"
         s2_detail = (
-            "Phases 2.1–2.4 built: Sub-Turing Sculta-Pipe v0.2 parser, QuickXplain solver, "
-            "Hanan A* router with bus bundling, Sugiyama seeder, rstar labeler, all 5 domain packs, "
-            "R2010 AC1024 DXF export, and MCP server. Gate 2 Systems Benchmark report is unavailable "
-            f"or failed validation. {g2_def_note}"
+            "All 5 domain packs (figure, arch, plan, cad2d, wire), R2010 DXF export, automatic layout/routing, "
+            "and MCP server are built. Gate 2 systems benchmark report is unavailable or failed validation. "
+            f"{g2_def_note}"
         )
 
     return [
@@ -963,7 +1000,7 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
             "maturity": "built",
             "detail": (
                 "Six Rust crates shared by every tool: safe undo history, layout checks, metadata sidecars, "
-                "PNG contact sheets, and a compact 4-command agent server. Independent PDF and PowerPoint "
+                "PNG contact sheets, and a compact 4-command agent server. Independent PDF, PowerPoint, SVG, and DXF "
                 "checkers verify every benchmark output."
             ),
         },
@@ -979,8 +1016,8 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
                 lambda p1: (
                     "Passed 20/20 independent PDF checks in milliseconds and hit "
                     f"{p1['pass_pct']:.1f}% pass rate with zero timeouts in a 72-run live agent trial "
-                    f"(using {p1['ch_ratio']:.1f}×–{p1['px_ratio']:.1f}× fewer tokens per valid document than Chrome "
-                    f"and python-pptx). Visual polish ({p1['sc_blind']:.2f} vs Chrome {p1['ch_blind']:.2f}) and fix retries "
+                    f"(using {p1['ch_ratio']:.1f}×–{p1['px_ratio']:.1f}× fewer tokens per valid document than Headless Chrome "
+                    f"and python-pptx). Visual polish ({p1['sc_blind']:.2f} vs Headless Chrome {p1['ch_blind']:.2f}) and fix retries "
                     + ("closed with Gate 1 GO in v1.7.1." if s15_verdict == "GO" else "stayed open.")
                 )
             )(
@@ -1062,8 +1099,7 @@ def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
     g2 = benchmarks.get("gate2_systems")
     g2_def = benchmarks.get("gate2_live_panel_deferral") or GATE2_LIVE_PANEL_DEFERRAL
     g2_def_tag = (
-        f"{g2_def.get('status', 'PENDING — Quota-Gated')} "
-        f"({g2_def.get('decision_id', 'D-012')}, {g2_def.get('snapshot_utc', '2026-12-22T04:46:41Z')})"
+        f"PENDING — Quota-Gated ({g2_def.get('display_note', 'deferred pending provider quota reset')})"
     )
     g2_status = g2.get("systems_gate_status") if isinstance(g2, dict) else None
     g2_summary = (g2.get("summary") or {}) if isinstance(g2, dict) else {}
@@ -1094,7 +1130,7 @@ def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
         )
         s2d_threshold = (
             f"Systems gate PASS ({g2_defect_txt} defects across {g2_total} tasks, {g2_warm_txt} warm p50). "
-            f"Live agent panel (≥3× fewer retries vs raw SVG, beats d2 blind rubric) {g2_def_tag}."
+            f"Live agent panel (≥3× fewer retries vs raw SVG, beats D2 blind rubric) is {g2_def_tag}."
         )
     elif g2_status == "FAIL":
         s2d_status = "Built · Systems FAIL"
@@ -1110,7 +1146,7 @@ def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
         )
         s2d_threshold = (
             f"Systems gate FAIL ({g2_defect_txt} defects across {g2_total} tasks, {g2_warm_txt} warm p50). "
-            f"Live agent panel (≥3× fewer retries vs raw SVG, beats d2 blind rubric) {g2_def_tag}."
+            f"Live agent panel (≥3× fewer retries vs raw SVG, beats D2 blind rubric) is {g2_def_tag}."
         )
     elif g2_status == "INCOMPLETE":
         s2d_status = "Built · Systems Incomplete"
@@ -1124,7 +1160,7 @@ def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
         )
         s2d_threshold = (
             f"Systems gate INCOMPLETE (tasks_total={g2_total if g2_total is not None else 'missing'}). "
-            f"Live agent panel (≥3× fewer retries vs raw SVG, beats d2 blind rubric) {g2_def_tag}."
+            f"Live agent panel (≥3× fewer retries vs raw SVG, beats D2 blind rubric) is {g2_def_tag}."
         )
     else:
         s2d_status = "Built · Report Unavailable"
@@ -1136,7 +1172,7 @@ def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
         s2d_summary_gate = "Gate 2 systems report unavailable"
         s2d_threshold = (
             "Systems gate report unavailable or invalid. "
-            f"Live agent panel (≥3× fewer retries vs raw SVG, beats d2 blind rubric) {g2_def_tag}."
+            f"Live agent panel (≥3× fewer retries vs raw SVG, beats D2 blind rubric) is {g2_def_tag}."
         )
     panel_v15 = benchmarks.get("gate1_live_panel_v1_5")
     s15_verdict = (
@@ -1166,10 +1202,10 @@ def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
             "tier": "Foundation",
             "language_stack": "Rust workspace (6 WASM-clean crates: history, checks, metadata, proofs, server, core)",
             "summary": (
-                "Gives every tool in this organization the same four commands (eval, inspect, tx, export), "
-                "automatic rollback when an edit breaks checks, fast PNG preview grids, Day-1 WASM host seams "
-                "(AssetStore, Clock), 25 canonical diagnostic codes (including Tufte scale/encoding checks), and "
-                "companion .sculta-meta.json files that share bounds and colors across tools."
+                "Gives every tool in this suite the same four commands (eval, inspect, tx, export), "
+                "automatic rollback, and fast PNG preview grids. "
+                "It also provides 25 canonical diagnostic codes (including chart scale checks) and "
+                "companion .sculta-meta.json sidecars that share bounds and colors across tools."
             ),
             "how_it_works": (
                 "Every tool plugs into the same small engine instead of inventing its own interface. "
@@ -1211,18 +1247,16 @@ def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
             "tier": "Tier 2 · Typst + built-in @sculta/doc helpers",
             "language_stack": "Pure-Rust Typst 0.15.1 + bundled open fonts (IBM Plex, JetBrains Mono) + layout checker + Stage 1.6 Tufte & Stage 1.7 craft",
             "summary": (
-                "Turns concise text files into polished PDF, SVG, and PNG documents in a few milliseconds "
-                "(87/87 tests, 595 MCP tokens). Stage 1.6 adds exact-zero #bar-chart, #dot-interval, #sparkline, "
-                "#slopegraph, #small-multiples, and SCALE_INTEGRITY guards; Stage 1.7.1 adds executive cover KPI strips, "
-                "connected milestone tracks, borderless numbered rule cards, hero poster headers, and refined dark-theme contrast. "
-                "Before returning a file, it measures the exact position, size, and contrast of every text line, image, and box "
-                "so broken slides are caught immediately."
+                "Turns concise text files into polished slide decks, technical briefs, and A1 posters in milliseconds "
+                "(595 MCP prompt tokens). Built-in helpers cover exact-zero bar charts, confidence-interval dot plots, "
+                "sparklines, slopegraphs, small multiples, cover KPI strips, milestone tracks, and WCAG AA dark themes. "
+                "Before saving a file, it measures every text line, image, and box so broken layouts are rejected immediately."
             ),
             "how_it_works": (
-                "AI models already know how to write Typst, so Sculta-Doc layers simple helpers (#cover-slide, #metric, "
+                "AI models already know how to write Typst, so Sculta-Doc layers concise helpers (#cover-slide, #metric, "
                 "#bar-chart, #card) on top and runs Typst right inside Rust without launching Chrome. "
-                "After layout, it walks the finished page geometry directly to flag text spillover, overlaps, unreadable contrast, "
-                "and tiny fonts, then sends back a compact PNG grid so the agent can verify the result at a glance."
+                "After layout, it walks the finished page geometry to flag spillover, overlaps, low contrast, and tiny fonts. "
+                "It then returns a compact PNG grid so the agent can check the result at a glance."
             ),
             "use_cases": [
                 "Create 16:9 or 4:3 pitch, launch, and status decks with clean cover cards, bar charts, timelines, and page footers.",
@@ -1252,7 +1286,7 @@ def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
             "killer_lints": ["Page & slide spillover", "Text/line overlaps", "Readable contrast (light & dark)", "Font floors & literal \\$ typos", "Alignment jitter", "Image sharpness & missing files", "Version lock drift"],
             "handoffs": "Imports charts and diagrams with their .sculta-meta.json files; exports PDF, SVG, PNG, and matching sidecars.",
             "amputations": ["No lossless .pptx, .docx, or InDesign import/export (use sculta-doc-migrate skill to re-author legacy decks)", "No internet package downloads", "No slide animations (planned for Sculta-Motion)"],
-            "gate_threshold": "At least 50× faster than Chrome PDF+PNG, half the tokens, 95%+ independent PDF pass, and oracle-gated blind visual quality matching Chrome (v2 Gate 1: 0 credit on oracle fail/timeout).",
+            "gate_threshold": "At least 50× faster than Headless Chrome PDF+PNG, half the tokens, 95%+ independent PDF pass, and visual quality matching Headless Chrome when failed or timed-out runs score 0 (v2 Gate 1).",
             "repo_url": f"{ORG_URL}/sculta-doc",
             "doc_url": f"{doc_base}/01-sculta-doc-brief.md",
             "extra_links": [
@@ -1276,16 +1310,15 @@ def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
             "language_stack": "Pure-Rust 3-crate WASM-clean workspace (sculta-scene2d, sculta-route, sculta-2d): cosmic-text glyph sizing, kasuari QuickXplain solver, Hanan A* router, rstar labeler, 5 domain packs, R2010 AC1024 DXF writer",
             "summary": (
                 "Lets an agent describe relationships (or opt into layout(\"layered\", dir=\"lr\") auto-arrangement) "
-                "instead of guessing x/y numbers, then computes sized boxes, obstacle-avoiding bus-bundled arrows, "
-                "and non-overlapping labels (339/339 default, 316/316 no-default, 9/9 release tests; 515 MCP tokens; "
-                f"182 raw / 227 JSON grammar tokens; {s2d_summary_gate}; WASM_TREE_CLEAN)."
+                "instead of guessing x/y numbers. It computes sized boxes, obstacle-avoiding bundled arrows, and "
+                "non-overlapping labels across 5 packs plus R2010 DXF export "
+                f"(515 MCP tokens; 182 raw / 227 JSON grammar tokens; {s2d_summary_gate})."
             ),
             "how_it_works": (
-                "Models struggle with exact 2D coordinates because they cannot see text widths while writing code. "
-                "The tool measures every label first with cosmic-text, seeds optional hierarchical ranks via Sugiyama, "
-                "solves relative placement constraints with deterministic dyadic strengths and QuickXplain conflict reporting, "
-                "routes orthogonal connectors around obstacles with parallel bus bundling (Hanan A*), places labels "
-                "through an rstar multi-slot solver, and verifies collisions and contrast before export across all 5 packs."
+                "Models struggle with exact 2D coordinates because they cannot see rendered text widths while writing code. "
+                "Sculta-2D measures every label first, solves relative placement constraints (and pinpoints the exact rule "
+                "causing any conflict), and routes orthogonal arrows around boxes with clean parallel bundling. "
+                "Before exporting, it places labels out of the way and checks collisions, contrast, and pack-specific rules."
             ),
             "use_cases": [
                 "Technical diagrams (figure pack): state machines, layered DAGs, grouped signal paths, and callouts with clean labels.",
@@ -1348,10 +1381,10 @@ def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
                 "and export deterministic-UUID KiCad and factory board files."
             ),
             "how_it_works": (
-                "Stage 1 resolves a closed-world typed part catalog into Semantic Netlist IR for ERC and projects readable schematics via sculta-route + sculta-scene2d. "
-                "Stage 2 runs 2.5D placement with bidirectional 3D keepouts exchanged with 3D sculta. "
-                "Stage 3 pairs physics-critical pre-routing with pluggable general routing (pure-Rust Pathfinder or Specctra DSN/SES) and 2.5D copper pours. "
-                "Stage 4 audits DRC and physics-proxy rules identically on internal or externally routed .kicad_pcb files paired with .sculta-meta.json."
+                "The planned compiler validates a typed part catalog into a semantic netlist for electrical checks and "
+                "draws readable schematics with Sculta-2D's router. "
+                "Next, it places parts in 2.5D around 3D sculta keepouts, routes critical traces first, and adds copper pours. "
+                "A final audit stage runs the same clearance and physics-proxy checks on both generated and manually routed .kicad_pcb files."
             ),
             "use_cases": [
                 "Wire microcontrollers, USB-C ports, and power regulators against a typed part catalog with automatic voltage-domain checks.",
@@ -1398,8 +1431,8 @@ def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
             ),
             "how_it_works": (
                 "Video tools usually force you to wait seconds or minutes just to spot a label flashing too fast. "
-                "By checking every frame mathematically in Rust, we expect to flag collisions, sudden jumps, and text that "
-                "stays on screen too briefly for humans to read, returning a quick storyboard strip before encoding MP4."
+                "By checking every frame mathematically in Rust, we expect to flag collisions, sudden jumps, and brief text. "
+                "Agents receive a quick storyboard strip before committing to MP4 encoding."
             ),
             "use_cases": [
                 "Turn a system diagram from Sculta-2D into a short narrated walkthrough highlighting each data step.",
@@ -1566,8 +1599,9 @@ def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
             ),
             "how_it_works": (
                 "Choosing a clear camera angle by guessing x/y/z coordinates is slow in headless browsers. "
-                "By checking which parts hide behind others on the CPU, the tool could pick angles where key parts stay visible, "
-                "keep labels from overlapping or clipping on both wide and phone screens, and send simple camera JSON back to any existing viewer."
+                "By checking part occlusion on the CPU, Sculta-Stage could pick angles where key pieces stay visible and "
+                "keep labels from clipping on wide or phone screens. "
+                "It then sends compact camera JSON presets back to any existing viewer."
             ),
             "use_cases": [
                 "Mechanical assemblies: frame exploded 3D sculta product models cleanly for both desktop and mobile viewports.",
@@ -1607,8 +1641,8 @@ def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
             ),
             "how_it_works": (
                 "Passing giant tables into an AI prompt wastes tokens and causes mistakes. "
-                "By keeping queries strictly read-only against local snapshot files and checking for empty results, missing keys, "
-                "and runaway row counts, it would hand clean, labeled summaries straight to Sculta-Viz and Sculta-Doc."
+                "Read-only queries against local snapshot files guard against empty results, missing keys, and runaway row counts. "
+                "Tidy, labeled slices feed straight into Sculta-Viz and Sculta-Doc."
             ),
             "use_cases": [
                 "Inspect large local benchmark or log files without overloading an agent's context window.",
@@ -1640,9 +1674,9 @@ def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
                 "broken refs, and two-plane contrast before serving zero-build static bundles."
             ),
             "how_it_works": (
-                "Models already write strong HTML/CSS, so Step 1 (Tier 1.5) adds zero new authoring syntax — just "
-                "a compact sculta-web.json / DESIGN.md policy manifest declaring breakpoints, planes, and finite UI states. "
-                "Step 2 (optional Tier 2 <sc-*> compile-away elements) unlocks only if Step 1 reveals recurring ARIA or token drift."
+                "Models already write strong HTML/CSS, so Step 1 (Tier 1.5) adds zero new authoring syntax. "
+                "It pairs standard files with a compact sculta-web.json / DESIGN.md manifest declaring breakpoints, color planes, and finite UI states. "
+                "Step 2 (optional <sc-*> compile-away elements) unlocks only if Step 1 reveals recurring ARIA or token drift."
             ),
             "use_cases": [
                 "Verify responsive breakpoints (1440 / 960 / 390 px) and horizontal overflow in milliseconds without launching Chrome.",
@@ -1740,10 +1774,10 @@ def _build_protocol() -> dict[str, Any]:
             {"tier": "Tier 3", "strategy": "Sub-Turing custom Sculta-Pipe DSL (unambiguous CFG)", "examples": "Sculta-2D, EDA, Motion, Img, Audio, upstream 3D sculta"},
         ],
         "quality_layers": [
-            {"layer": "Layer 1", "role": "Hard structural invariants", "enforcement": "error · exit 3 · CoW rollback", "examples": "OVERFLOW, COLLISION, WCAG CONTRAST, ERC/DRC, SCALE_INTEGRITY"},
+            {"layer": "Layer 1", "role": "Hard structural invariants", "enforcement": "error · exit 3 · automatic rollback", "examples": "OVERFLOW, COLLISION, WCAG CONTRAST, ERC/DRC, SCALE_INTEGRITY"},
             {"layer": "Layer 2", "role": "Declared policy & soft hygiene", "enforcement": "error if declared; warning only otherwise", "examples": "PAGE_COUNT_MISMATCH, DESIGN_TOKEN_DRIFT, ALIGNMENT jitter, DATA_INK_HYGIENE"},
             {"layer": "Layer 3", "role": "Encoded aesthetic floor", "enforcement": "Baked into defaults (zero rollback churn)", "examples": "Themes, fonts, high-craft stdlib, solver weights, inspect recipes"},
-            {"layer": "Layer 4", "role": "Holistic visual & communication quality", "enforcement": "Out-of-loop blind rubric + inline PNG proof (Goodhart guardrail -> Layer 3)", "examples": "Non-author cross-provider review, delivery-size proof inspection"},
+            {"layer": "Layer 4", "role": "Holistic visual & communication quality", "enforcement": "Out-of-loop blind rubric + inline PNG proof (tune defaults in Layer 3, not brittle lints)", "examples": "Non-author cross-provider review, delivery-size proof inspection"},
         ],
     }
 

@@ -580,7 +580,7 @@
       "tool": "sculta-doc",
       "tier": "tier_2",
       "status": "built",
-      "solver_value_add": "5.42 ms warm compile + Frame-tree OVERFLOW/COLLISION/CONTRAST/TYPOGRAPHY/ASSET_INTEGRITY/REPRODUCIBILITY lints + inline PNG grid proof.",
+      "solver_value_add": "7.59 ms warm compile + Frame-tree OVERFLOW/COLLISION/CONTRAST/TYPOGRAPHY/ASSET_INTEGRITY/REPRODUCIBILITY lints + inline PNG grid proof.",
       "lints_attached_at": "typst_frame_ir",
       "sidecar": "sculta_meta_v1",
       "external_oracle": {
@@ -814,7 +814,7 @@
       "tool": "chromium",
       "tier": "baseline_legacy",
       "status": "baseline",
-      "solver_value_add": "Strong pretrained CSS layout engine, but ~894 ms PDF+PNG latency and no built-in closed-world semantic Frame lint or atomic CoW rollback.",
+      "solver_value_add": "Strong pretrained CSS layout engine, but ~919 ms PDF+PNG latency and no built-in closed-world semantic Frame lint or automatic rollback.",
       "lints_attached_at": null,
       "sidecar": null,
       "external_oracle": null,
@@ -1012,7 +1012,7 @@
     {
       "domain": "Open-world live browsers, OS desktops, auth sessions, and mutable SaaS APIs",
       "hand_off_to": "betterwright",
-      "reason": "External side effects break pure-state closed-world CoW rollback and deterministic replay."
+      "reason": "External side effects break pure-state closed-world automatic rollback and deterministic replay."
     },
     {
       "domain": "Purely subjective art direction, portrait retouching, and generative illustration",
