@@ -814,6 +814,10 @@ class TestSyncSiteDataGate2(unittest.TestCase):
 
         go_summary = copy.deepcopy(base_summary)
         go_summary["overall_gate1_status"] = "GO"
+        go_summary["blind_gate_basis"] = "mean_oracle_gated_blind_score"
+        go_summary["tools"]["sculta-doc"]["mean_oracle_gated_blind_score"] = 4.29
+        go_summary["tools"]["chrome-html"]["mean_oracle_gated_blind_score"] = 3.06
+        go_summary["tools"]["python-pptx"]["mean_oracle_gated_blind_score"] = 0.82
         with mock.patch.object(ssd, "_read_json", side_effect=make_reader(go_summary)):
             go_benchmarks = ssd._build_benchmarks()
         go_stages = ssd._build_stages(go_benchmarks)
@@ -826,6 +830,8 @@ class TestSyncSiteDataGate2(unittest.TestCase):
         self.assertEqual(go_s15["state"], "done")
         self.assertEqual(go_sdoc["status"], "Built · Gate 1 GO")
         self.assertEqual(go_sdoc["state"], "done")
+        for needle in ("4.29/5", "3.06/5", "4.39/5", "v2 Gate 1"):
+            self.assertIn(needle, go_s15["detail"])
 
     def test_gate1_v162_full_72_run_summary_updates_stage15(self) -> None:
         mock_v162 = {

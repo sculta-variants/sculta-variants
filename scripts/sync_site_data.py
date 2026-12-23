@@ -760,6 +760,8 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
         v_to = sc.get("timed_out_runs")
         sc_blind = sc.get("mean_blind_score")
         ch_blind = ch.get("mean_blind_score")
+        sc_og = sc.get("mean_oracle_gated_blind_score")
+        ch_og = ch.get("mean_oracle_gated_blind_score")
         vs_ch = tok_red.get("vs_chrome-html")
         vs_px = tok_red.get("vs_python-pptx")
         if (
@@ -778,11 +780,20 @@ def _build_stages(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
                 if (_is_nonneg_int(ch_pass) and _is_nonneg_int(px_pass))
                 else ""
             )
+            if _is_finite_number(sc_og) and _is_finite_number(ch_og):
+                visual_clause = (
+                    f"oracle-gated visual {float(sc_og):.2f}/5 vs {float(ch_og):.2f}/5 Chrome "
+                    f"(v2 Gate 1 scoring; raw unconditional {float(sc_blind):.2f}/5 vs {float(ch_blind):.2f}/5)"
+                )
+            else:
+                visual_clause = (
+                    f"blind visual {float(sc_blind):.2f}/5 vs {float(ch_blind):.2f}/5 Chrome"
+                )
             s15_detail = (
                 f"Full 72-run {p_label} stratified-8 test finished ({s15_verdict}; 48/48 non-author blind judgements, 0 errors): "
                 f"{v_ok}/{v_runs} verified pass ({v_to} timeouts){pass_cmp}, "
                 f"{float(vs_ch):.2f}× fewer tokens/pass than Chrome ({float(vs_px):.2f}× vs PPTX), "
-                f"blind visual {float(sc_blind):.2f}/5 vs {float(ch_blind):.2f}/5 Chrome. "
+                f"{visual_clause}. "
                 "Stage 1.6 Tufte visuals and Stage 1.7.1 executive craft polish are shipped (87/87 tests, 595 MCP tokens)."
             )
         else:
@@ -1241,7 +1252,7 @@ def _build_variants(benchmarks: dict[str, Any]) -> list[dict[str, Any]]:
             "killer_lints": ["Page & slide spillover", "Text/line overlaps", "Readable contrast (light & dark)", "Font floors & literal \\$ typos", "Alignment jitter", "Image sharpness & missing files", "Version lock drift"],
             "handoffs": "Imports charts and diagrams with their .sculta-meta.json files; exports PDF, SVG, PNG, and matching sidecars.",
             "amputations": ["No lossless .pptx, .docx, or InDesign import/export (use sculta-doc-migrate skill to re-author legacy decks)", "No internet package downloads", "No slide animations (planned for Sculta-Motion)"],
-            "gate_threshold": "At least 50× faster than Chrome PDF+PNG, half the tokens, 95%+ independent PDF pass, and blind visual quality matching Chrome.",
+            "gate_threshold": "At least 50× faster than Chrome PDF+PNG, half the tokens, 95%+ independent PDF pass, and oracle-gated blind visual quality matching Chrome (v2 Gate 1: 0 credit on oracle fail/timeout).",
             "repo_url": f"{ORG_URL}/sculta-doc",
             "doc_url": f"{doc_base}/01-sculta-doc-brief.md",
             "extra_links": [
