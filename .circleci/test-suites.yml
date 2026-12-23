@@ -1,0 +1,6 @@
+---
+name: rust-submodules
+discover: python3 scripts/rust_testsuite.py discover
+run: python3 scripts/rust_testsuite.py run --junit "<< outputs.junit >>" << test.atoms >>
+options:
+  store-test-results: true
