@@ -401,6 +401,87 @@ class TestTriggerCircleCIMacOS(unittest.TestCase):
         self.assertNotIn(FAKE_TOKEN, out + err)
         self.assertIn("[REDACTED]", err)
 
+    def test_startup_404_during_grace_window_retries_and_succeeds(self) -> None:
+        wf_calls = 0
+
+        def fake_urlopen(req: object, timeout: float = 30.0) -> _FakeResponse:
+            nonlocal wf_calls
+            url = getattr(req, "full_url")
+            if url.endswith(f"/project/{SAMPLE_APP_SLUG}/pipeline/run"):
+                return _FakeResponse({"id": "pipe-404", "number": 1, "state": "pending"})
+            if url.endswith("/pipeline/pipe-404/workflow"):
+                wf_calls += 1
+                if wf_calls == 1:
+                    raise _http_error(url, 404, '{"message":"Pipeline run not found."}')
+                status = "running" if wf_calls == 2 else "success"
+                return _FakeResponse(
+                    {"items": [{"id": "wf-404", "name": "macos-ci", "status": status}]}
+                )
+            if url.endswith("/workflow/wf-404/job"):
+                return _FakeResponse(
+                    {
+                        "items": [
+                            {
+                                "name": "rust-submodules-macos",
+                                "status": "success",
+                                "job_number": 1,
+                            }
+                        ]
+                    }
+                )
+            raise AssertionError(f"Unexpected URL: {url}")
+
+        with mock.patch.object(tcm.urllib.request, "urlopen", side_effect=fake_urlopen):
+            rc, out, err = self._run_with_captured_output(
+                [
+                    "--token",
+                    FAKE_TOKEN,
+                    "--project-slug",
+                    SAMPLE_APP_SLUG,
+                    "--definition-id",
+                    SAMPLE_DEF_ID,
+                    "--branch",
+                    "ci/circleci-macos-runner",
+                    "--git-sha",
+                    SAMPLE_SHA,
+                ]
+            )
+
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(wf_calls, 3)
+        self.assertIn("Waiting for CircleCI pipeline to materialize...", out)
+        self.assertIn("rust-submodules-macos: success", out)
+        self.assertNotIn(FAKE_TOKEN, out + err)
+
+    def test_persistent_404_past_startup_grace_exits_1(self) -> None:
+        def fake_urlopen(req: object, timeout: float = 30.0) -> _FakeResponse:
+            url = getattr(req, "full_url")
+            if url.endswith(f"/project/{SAMPLE_APP_SLUG}/pipeline/run"):
+                return _FakeResponse({"id": "pipe-missing", "number": 1, "state": "pending"})
+            if url.endswith("/pipeline/pipe-missing/workflow"):
+                raise _http_error(url, 404, '{"message":"Pipeline run not found."}')
+            raise AssertionError(f"Unexpected URL: {url}")
+
+        with mock.patch.object(tcm.urllib.request, "urlopen", side_effect=fake_urlopen):
+            rc, out, err = self._run_with_captured_output(
+                [
+                    "--token",
+                    FAKE_TOKEN,
+                    "--project-slug",
+                    SAMPLE_APP_SLUG,
+                    "--definition-id",
+                    SAMPLE_DEF_ID,
+                    "--branch",
+                    "ci/circleci-macos-runner",
+                    "--startup-grace-sec",
+                    "0",
+                ]
+            )
+
+        self.assertEqual(rc, 1)
+        self.assertIn("HTTP 404", err)
+        self.assertNotIn(FAKE_TOKEN, out + err)
+
 
 if __name__ == "__main__":
     unittest.main()

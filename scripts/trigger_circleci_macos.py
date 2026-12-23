@@ -34,6 +34,10 @@ class CircleCIError(RuntimeError):
     """Non-retryable CircleCI API or protocol error."""
 
 
+class NotFoundCircleCIError(CircleCIError):
+    """HTTP 404 error (may be transient right after triggering a pipeline)."""
+
+
 class TransientCircleCIError(RuntimeError):
     """Retryable HTTP 429/5xx or network error during polling."""
 
@@ -73,6 +77,8 @@ def _api_request(
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")[:500]
         msg = _redact(f"HTTP {exc.code} for {method} {path}: {body}", token)
+        if exc.code == 404:
+            raise NotFoundCircleCIError(msg) from None
         if exc.code == 429 or 500 <= exc.code < 600:
             raise TransientCircleCIError(msg) from None
         raise CircleCIError(msg) from None
@@ -302,6 +308,7 @@ def run(argv: list[str] | None = None) -> int:
     deadline = start + args.timeout_sec
     last_summary: tuple[tuple[str, str, str], ...] | None = None
     consecutive_errors = 0
+    seen_workflows = False
 
     while True:
         try:
@@ -332,6 +339,7 @@ def run(argv: list[str] | None = None) -> int:
                     print(f"Waiting for workflows (pipeline state={state or 'pending'})...", flush=True)
                     last_summary = summary
             else:
+                seen_workflows = True
                 summary = tuple(
                     (
                         str(wf.get("id", "")),
@@ -376,6 +384,29 @@ def run(argv: list[str] | None = None) -> int:
                     file=sys.stderr,
                 )
                 return 1
+        except NotFoundCircleCIError as exc:
+            if not seen_workflows and (time.monotonic() - start) <= args.startup_grace_sec:
+                summary = (("__pipeline__", "materializing", "404"),)
+                if summary != last_summary:
+                    print(
+                        "Waiting for CircleCI pipeline to materialize...",
+                        flush=True,
+                    )
+                    last_summary = summary
+                consecutive_errors = 0
+                if time.monotonic() >= deadline:
+                    print(
+                        f"Error: timed out after {args.timeout_sec:.0f}s waiting for CircleCI pipeline {pipeline_id}.",
+                        file=sys.stderr,
+                    )
+                    return 1
+                time.sleep(min(3.0, args.poll_interval_sec))
+                continue
+            print(
+                f"Error polling CircleCI pipeline: {_redact(str(exc), token)}",
+                file=sys.stderr,
+            )
+            return 1
         except CircleCIError as exc:
             print(
                 f"Error polling CircleCI pipeline: {_redact(str(exc), token)}",
