@@ -2,6 +2,18 @@
 
 Closed-world agent synthesis suite extending `sculta`'s 4-tool, copy-on-write, zero-ML deterministic-lint architecture across independent module repositories under [`sculta-variants`](https://github.com/sculta-variants) (`AGPL-3.0-only`). Detailed shipped metrics and the 21-doc index live in [docs/AGENT_REFERENCE.md](./docs/AGENT_REFERENCE.md).
 
+## ONE-TIME PRE-WORK GATE: Structural Audit & Ratchet Setup *(remove this section once complete)*
+
+> **Before proceeding with new feature work** (unless the user explicitly asks to skip/defer this gate for an urgent task), run this one-time structural audit and guardrail setup covering `sculta-2d/` and `sculta-bench/`:
+>
+> 1. **Read-only structural audit (`docs/plans/structural-audit.md`):** Consult `~/.agents/knowledge/skills/vendor/community/codebase-design/SKILL.md` and produce a concise architecture map ranking hotspots by `LOC × churn`, separating:
+>    - **Pass A (mechanical / zero-semantics):** Extracting giant inline `#[cfg(test)]` blocks out of production files (`sculta-2d`: `crates/sculta-scene2d/src/lib.rs` 5.5kL / 99% tests, `crates/sculta-route/src/hanan.rs` 5.3kL / 81% tests, `crates/sculta-2d/src/solver.rs` 7.3kL / 50% tests, `crates/sculta-2d/src/cad2d.rs` 8.3kL / 33% tests) and splitting/deduplicating oversized test/fixture files (`sculta-bench`: `fixtures/gate2/build_fixtures.py` 3.8kL, `tests/test_gate2_panel_driver.py` 3.6kL, `tests/test_svg_oracle.py` 3.0kL).
+>    - **Pass B (production seams, 1 hotspot per slice):** Proposed deep-module splits for high-churn production monoliths (`sculta-2d`: `cad2d.rs` 5.6kL prod, `plan.rs` 4.6kL prod, `sema.rs` 3.7kL prod, `solver.rs` 3.7kL prod, `session.rs` 3.1kL; `sculta-bench`: `oracles/svg_oracle.py` 8.1kL, `runners/gate2_agent_panel.py` 5.1kL).
+>    - **Test consolidation / deletion:** Flag overfitted (internal-pinned) or redundant tests to merge or delete.
+> 2. **Zero-Day-1-error size ratchet:** Add a lightweight ratchet baseline (e.g., `.size-ratchet.json` + check wired into `make check` / submodule CI) enforcing `new files <= 800 LOC` and `existing allowlisted files cannot grow past recorded LOC` (ratcheting down automatically as files shrink).
+> 3. **Confirm scope & execute cleanly:** Present the audit map and proposed Pass A / Pass B slices to the user for go-ahead (never mix structural refactors with feature work).
+> 4. **Self-removal (mandatory):** Once the audit map and ratchet baseline are committed to `main` (and any approved one-time cleanup passes are finished or scheduled as follow-ups), **delete this entire `## ONE-TIME PRE-WORK GATE` section** from `AGENTS.md` in the completion commit.
+
 ## Ordered Next-Work Queue *(pick from top unless asked otherwise)*
 
 1. **Scoring Methodology & Efficiency Audit (Gate 1 & Gate 2):** First priority next — take stock of oracle checks, blind rubric / scoring formulas (incl. `v2` oracle-gated scoring), error modes, and token/runtime inefficiencies across Gate 1 & Gate 2 before running any further live panels (`FU-023`). *(Stage 1 & Stage 1.5 are **CLOSED — Gate 1 `GO`** under `v2` oracle-gated scoring: `4.29/5` vs `3.06/5` Chrome / `0.82/5` PPTX; raw `4.29` vs `4.39` / `3.16`; [`docs/04-benchmark-methodology.md`](./docs/04-benchmark-methodology.md) §5, [`docs/05-gate1-benchmark-report.md`](./docs/05-gate1-benchmark-report.md) §8.)*
