@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 env:
   CARGO_TERM_COLOR: always
@@ -15,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15]
+        os: [ubuntu-latest]
 
     steps:
       - uses: actions/checkout@v4
@@ -53,10 +54,6 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
 
-      - name: Install poppler (macOS)
-        if: runner.os == 'macOS'
-        run: brew install poppler
-
       - name: Run tests (sculta-core, sculta-doc & sculta-2d)
         run: |
           (cd sculta-core && cargo test --locked --workspace)
@@ -72,6 +69,25 @@ jobs:
           python3 scripts/check_2d_to_doc_handoff.py \
             --sculta-2d-bin sculta-2d/target/debug/sculta-2d \
             --sculta-doc-bin sculta-doc/target/debug/sculta-doc
+
+  rust-submodules-macos:
+    name: Rust Submodules (macOS via CircleCI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Trigger and poll CircleCI macOS pipeline
+        env:
+          CIRCLECI_API_TOKEN: ${{ secrets.CIRCLECI_API_TOKEN }}
+          CIRCLECI_PROJECT_SLUG: ${{ vars.CIRCLECI_PROJECT_SLUG }}
+          CIRCLECI_PIPELINE_DEFINITION_ID: ${{ vars.CIRCLECI_PIPELINE_DEFINITION_ID }}
+          CIRCLECI_BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+          CIRCLECI_REF_TYPE: ${{ github.event_name == 'pull_request' && 'branch' || github.ref_type }}
+          CIRCLECI_GIT_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: python3 scripts/trigger_circleci_macos.py
 
   bench-oracles:
     name: Independent Oracles (ubuntu-latest)

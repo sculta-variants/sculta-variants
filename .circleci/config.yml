@@ -1,0 +1,133 @@
+version: 2.1
+
+parameters:
+  run_macos_ci:
+    type: boolean
+    default: false
+  git_sha:
+    type: string
+    default: ""
+
+jobs:
+  rust-submodules-macos:
+    macos:
+      xcode: "26.6"
+    resource_class: m4pro.medium
+    environment:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: "0"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+
+    steps:
+      - checkout
+
+      - run:
+          name: Checkout exact commit and submodules
+          command: |
+            set -euo pipefail
+            git config --global url."https://github.com/".insteadOf "git@github.com:"
+            TARGET_SHA='<< pipeline.parameters.git_sha >>'
+            if [ -n "$TARGET_SHA" ]; then
+              if ! printf '%s' "$TARGET_SHA" | grep -Eq '^[0-9a-fA-F]{40}$'; then
+                echo "Invalid git_sha parameter: expected 40-char hex SHA" >&2
+                exit 2
+              fi
+              if ! git cat-file -e "${TARGET_SHA}^{commit}" 2>/dev/null; then
+                git fetch origin "$TARGET_SHA"
+              fi
+              git checkout --detach "$TARGET_SHA"
+            fi
+            git rev-parse HEAD
+            git submodule sync --recursive
+            git submodule update --init --recursive
+
+      - run:
+          name: Install Rust toolchain & compute cache key
+          command: |
+            set -euo pipefail
+            export PATH="$HOME/.cargo/bin:$PATH"
+            if ! command -v rustup >/dev/null 2>&1; then
+              curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain stable --component rustfmt,clippy --target wasm32-unknown-unknown
+            else
+              rustup toolchain install stable --component rustfmt,clippy
+              rustup default stable
+              rustup target add wasm32-unknown-unknown
+            fi
+            echo 'export PATH="$HOME/.cargo/bin:$PATH"' >> "$BASH_ENV"
+            rustc --version
+            cargo --version
+            {
+              uname -m
+              rustc --version
+              shasum -a 256 sculta-core/Cargo.lock sculta-doc/Cargo.lock sculta-2d/Cargo.lock
+            } > /tmp/cargo-cache-key.txt
+            cat /tmp/cargo-cache-key.txt
+
+      - restore_cache:
+          keys:
+            - cargo-macos-v1-{{ checksum "/tmp/cargo-cache-key.txt" }}
+            - cargo-macos-v1-
+
+      - run:
+          name: Install poppler
+          command: |
+            set -euo pipefail
+            command -v pdftoppm >/dev/null 2>&1 || brew install poppler
+            pdftoppm -v
+
+      - run:
+          name: Check formatting (sculta-core, sculta-doc & sculta-2d)
+          command: |
+            set -euo pipefail
+            (cd sculta-core && cargo fmt --all -- --check)
+            (cd sculta-doc && cargo fmt --all -- --check)
+            (cd sculta-2d && cargo fmt --all -- --check)
+
+      - run:
+          name: Run clippy (sculta-core, sculta-doc & sculta-2d)
+          command: |
+            set -euo pipefail
+            (cd sculta-core && cargo clippy --locked --workspace --all-targets -- -D warnings)
+            (cd sculta-core && cargo clippy --locked --workspace --target wasm32-unknown-unknown --no-default-features -- -D warnings)
+            (cd sculta-doc && cargo clippy --locked --all-targets -- -D warnings)
+            (cd sculta-2d && cargo clippy --locked --workspace --all-targets -- -D warnings)
+            (cd sculta-2d && cargo clippy --locked -p sculta-2d --no-default-features --features cli --all-targets -- -D warnings)
+            (cd sculta-2d && cargo clippy --locked --workspace --target wasm32-unknown-unknown --no-default-features -- -D warnings)
+
+      - run:
+          name: Run tests (sculta-core, sculta-doc & sculta-2d)
+          command: |
+            set -euo pipefail
+            (cd sculta-core && cargo test --locked --workspace)
+            (cd sculta-core && cargo test --locked --workspace --no-default-features)
+            (cd sculta-doc && cargo test --locked)
+            (cd sculta-2d && cargo test --locked --workspace)
+            (cd sculta-2d && cargo test --locked --workspace --no-default-features)
+
+      - run:
+          name: Verify Sculta-2D -> Sculta-Doc handoff (check-handoff)
+          command: |
+            set -euo pipefail
+            (cd sculta-2d && cargo build --locked -p sculta-2d --features cli)
+            (cd sculta-doc && cargo build --locked)
+            python3 scripts/check_2d_to_doc_handoff.py \
+              --sculta-2d-bin sculta-2d/target/debug/sculta-2d \
+              --sculta-doc-bin sculta-doc/target/debug/sculta-doc
+
+      - save_cache:
+          key: cargo-macos-v1-{{ checksum "/tmp/cargo-cache-key.txt" }}
+          paths:
+            - ~/.cargo/registry/cache
+            - ~/.cargo/registry/index
+            - ~/.cargo/git/db
+            - sculta-core/target
+            - sculta-doc/target
+            - sculta-2d/target
+
+workflows:
+  macos-ci:
+    when: << pipeline.parameters.run_macos_ci >>
+    jobs:
+      - rust-submodules-macos
